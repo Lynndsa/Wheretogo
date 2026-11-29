@@ -27,6 +27,7 @@ object RetrofitClient {
             )
         }
         .addInterceptor(loggingInterceptor)
+        .withFaults()
         .connectTimeout(200, TimeUnit.SECONDS)
         .readTimeout(200, TimeUnit.SECONDS)
         .writeTimeout(200, TimeUnit.SECONDS)

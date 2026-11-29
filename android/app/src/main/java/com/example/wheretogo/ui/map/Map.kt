@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -25,8 +26,6 @@ import com.example.wheretogo.data.local.OfflineMapManager
 import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.data.remote.RetrofitClient
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
@@ -44,8 +43,6 @@ private const val OFFLINE_WEST_LONGITUDE = 29.8000
 
 private const val OFFLINE_MIN_ZOOM = 9.0
 private const val OFFLINE_MAX_ZOOM = 13.0
-
-private const val PLACES_REFRESH_INTERVAL_MILLIS = 5_000L
 
 /**
  * Экран карты.
@@ -150,43 +147,19 @@ private fun rememberMapStyleUrl(): String {
 }
 
 /**
- * Периодически загружает список мест с сервера.
+ * Загружает список мест с сервера один раз при открытии.
  */
 @Composable
 private fun rememberPlaces(): List<PlaceItem> {
-    var places by remember {
-        mutableStateOf<List<PlaceItem>>(emptyList())
-    }
+    val context = LocalContext.current
+    var places by remember { mutableStateOf<List<PlaceItem>>(emptyList()) }
 
     LaunchedEffect(Unit) {
-        while (isActive) {
-            try {
-                val response = RetrofitClient.apiService.getDataBase()
-
-                if (response.isSuccessful) {
-                    val receivedPlaces = response.body().orEmpty()
-                    places = receivedPlaces
-
-                    Log.d(
-                        "MAP",
-                        "Получено с сервера: ${receivedPlaces.size}"
-                    )
-                } else {
-                    Log.e(
-                        "MAP",
-                        "Ошибка сервера: ${response.code()} ${response.message()}"
-                    )
-                }
-            } catch (exception: IOException) {
-                Log.e("MAP", "Ошибка соединения при загрузке мест", exception)
-            } catch (exception: HttpException) {
-                Log.e("MAP", "Ошибка HTTP при загрузке мест", exception)
-            }
-
-            delay(PLACES_REFRESH_INTERVAL_MILLIS)
-        }
+        val result = loadPlaces(RetrofitClient.apiService, places)
+        places = result.places
+        result.cause?.let { Log.e("MAP", result.error.orEmpty(), it) }
+        result.error?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     }
-
     return places
 }
 
