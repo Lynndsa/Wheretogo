@@ -3,7 +3,6 @@ package com.example.wheretogo.ui.map
 import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.data.remote.ApiService
 import com.google.gson.JsonParseException
-import retrofit2.HttpException
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
