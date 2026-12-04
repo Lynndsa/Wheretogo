@@ -84,7 +84,7 @@ dependencies {
 
 
     // MapLibre
-    implementation("org.maplibre.gl:android-sdk:13.7.1")
+    implementation("org.maplibre.gl:android-sdk:13.8.0")
 
     // Coil
     implementation("io.coil-kt:coil-compose:2.7.0")
