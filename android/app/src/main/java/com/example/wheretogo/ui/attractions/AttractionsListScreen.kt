@@ -39,7 +39,8 @@ import okhttp3.OkHttpClient
 @Composable
 fun AttractionsListScreen(
     onPlaceClick: (PlaceItem) -> Unit = {},
-    attractionsViewModel: AttractionsViewModel = viewModel()
+    attractionsViewModel: AttractionsViewModel = viewModel(),
+    onlyFavorites: Boolean = false
 ) {
     val context = LocalContext.current
 
@@ -67,14 +68,12 @@ fun AttractionsListScreen(
     val isLoading = attractionsViewModel.isLoading
     val errorMessage = attractionsViewModel.errorMessage
 
-    // Состояние фильтра "Только избранные"
-    var showOnlyFavorites by remember { mutableStateOf(false) }
 
     // Фильтрация мест по поиску и по избранному
-    val filteredPlaces = remember(displayedPlaces, searchQuery, showOnlyFavorites, attractionsViewModel.favoriteIds) {
+    val filteredPlaces = remember(displayedPlaces, searchQuery, onlyFavorites, attractionsViewModel.favoriteIds) {
         displayedPlaces.filter { place ->
             val matchesSearch = searchQuery.isBlank() || (place.title?.contains(searchQuery, ignoreCase = true) == true)
-            val matchesFavorites = !showOnlyFavorites || attractionsViewModel.isFavorite(place)
+            val matchesFavorites = !onlyFavorites || attractionsViewModel.isFavorite(place)
             matchesSearch && matchesFavorites
         }
     }
@@ -112,19 +111,6 @@ fun AttractionsListScreen(
                     unfocusedBorderColor = ButtonColor
                 )
             )
-
-            IconButton(
-                onClick = { showOnlyFavorites = !showOnlyFavorites },
-                modifier = Modifier
-                    .background(Color.White.copy(alpha = 0.8f), CircleShape)
-                    .size(50.dp)
-            ) {
-                Icon(
-                    imageVector = if (showOnlyFavorites) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = "Фильтр избранного",
-                    tint = if (showOnlyFavorites) Color.Red else Color.Gray
-                )
-            }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -159,7 +145,7 @@ fun AttractionsListScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (showOnlyFavorites) {
+                        text = if (onlyFavorites) {
                             "У вас пока нет избранных мест"
                         } else if (searchQuery.isNotBlank()) {
                             "Ничего не найдено"
