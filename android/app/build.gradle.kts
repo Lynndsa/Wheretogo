@@ -15,6 +15,7 @@ android {
     }
     buildFeatures {
         buildConfig = true
+        compose = true
     }
     val localProperties = Properties()
     val localPropertiesFile = rootProject.file("local.properties")
@@ -36,6 +37,7 @@ android {
     buildTypes {
         debug {
             enableUnitTestCoverage = true
+            buildConfigField("String", "FAULT", "\"${project.findProperty("fault") ?: "NONE"}\"")
         }
         release {
             optimization {
@@ -47,10 +49,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
-    }
-
-    buildFeatures {
-        compose = true
     }
 }
 detekt {
