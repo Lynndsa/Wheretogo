@@ -14,7 +14,7 @@ import org.json.JSONObject
 import java.io.IOException
 
 /**
- * ViewModel экрана регистрации ([RegistrationWindow] в RegistrationActivity.kt).
+ * ViewModel экрана регистрации ([RegistrationWindow] в RegistrationScreen.kt).
  *
  * ## Что делает
  * 1. Локально проверяет все пять полей формы и записывает тексты ошибок в состояния.
@@ -29,7 +29,7 @@ import java.io.IOException
  * и который прячет устаревшую ошибку.
  *
  * ## Связанные файлы
- * - RegistrationActivity.kt — экран.
+ * - RegistrationScreen.kt — экран.
  * - LoginViewModel.kt — аналогичная ViewModel для входа (та же схема работы).
  * - RetrofitClient / RegisterRequest (пакет data.remote) — сеть и тело запроса (в
  *   загруженных файлах их нет).
@@ -281,7 +281,7 @@ class RegisterViewModel : ViewModel() {
 
 
     // ---------- Обработчики ввода ----------
-    // Экран (RegistrationActivity.kt) вызывает их из onValueChange каждого поля. Они прячут
+    // Экран (RegistrationScreen.kt) вызывает их из onValueChange каждого поля. Они прячут
     // ошибку этого поля и общую ошибку, чтобы старый текст не висел после правки.
     // Параметр value сейчас не используется (задел под проверку «на лету»).
 
