@@ -13,7 +13,7 @@ import org.json.JSONObject
 import java.io.IOException
 
 /**
- * ViewModel экрана входа ([LoginWindow] в LoginActivity.kt).
+ * ViewModel экрана входа ([LoginWindow] в LoginScreen.kt).
  *
  * ## Что делает
  * 1. Локально проверяет, что имя и пароль заполнены.
@@ -27,7 +27,7 @@ import java.io.IOException
  * `private set` означает, что менять их может только эта ViewModel, а экран только читает.
  *
  * ## Связанные файлы
- * - LoginActivity.kt — экран, использующий эту ViewModel.
+ * - LoginScreen.kt — экран, использующий эту ViewModel.
  * - RetrofitClient / LoginRequest (пакет data.remote) — сеть и тело запроса;
  * - validation/LoginValidator.kt — готовый валидатор формы входа. Сейчас НЕ используется:
  *   проверка в [login] написана вручную (и немного отличается: для пароля здесь

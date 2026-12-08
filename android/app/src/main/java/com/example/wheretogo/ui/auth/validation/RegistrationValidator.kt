@@ -3,7 +3,7 @@ package com.example.wheretogo.ui.auth.validation
 /**
  * Данные формы регистрации «как ввёл пользователь» (без какой-либо обработки).
  * Пять полей соответствуют пяти полям экрана регистрации
- * (RegistrationActivity.kt, функция RegistrationWindow) и параметрам метода
+ * (RegistrationScreen.kt, функция RegistrationWindow) и параметрам метода
  * RegisterViewModel.register(...) (RegisterViewModel.kt).
  */
 data class RegistrationForm(

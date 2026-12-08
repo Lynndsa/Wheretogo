@@ -38,7 +38,7 @@ private fun getScreenTitle(route: String?): String {
         Destination.Map.route -> "КАРТА"
         Destination.Places.route,
         Destination.AttractionDetails.route -> "ДОСТОПРИМЕЧАТЕЛЬНОСТИ"
-        Destination.Wishlist.route -> "ХОЧУ СХОДИТЬ"
+        Destination.Wishlist.route -> "ИЗБРАНОЕ"
         Destination.MyRoutes.route -> "МОИ МАРШРУТЫ"
         Destination.ReadyRoutes.route -> "ГОТОВЫЕ МАРШРУТЫ"
         Destination.Settings.route -> "НАСТРОЙКИ"
@@ -196,7 +196,8 @@ fun AppNavHost(
                                     Destination.AttractionDetails.createRoute(lat, lon)
                                 )
                             }
-                        }
+                        },
+                        onlyFavorites = false
                     )
                 }
 
@@ -232,8 +233,24 @@ fun AppNavHost(
                     }
                 }
 
+                //Передаем только избранное
                 composable(route = Destination.Wishlist.route) {
-                    Placeholder("Хочу сходить")
+                    AttractionsListScreen(
+                        attractionsViewModel = attractionsViewModel,
+                        onPlaceClick = { place ->
+                            attractionsViewModel.selectAttraction(place)
+
+                            val lat = place.latitude
+                            val lon = place.longitude
+
+                            if (lat != null && lon != null) {
+                                navController.navigate(
+                                    Destination.AttractionDetails.createRoute(lat, lon)
+                                )
+                            }
+                        },
+                        onlyFavorites = true
+                    )
                 }
 
                 composable(route = Destination.MyRoutes.route) {

@@ -5,7 +5,7 @@ package com.example.wheretogo.ui.auth.validation
  * null в поле означает «это поле корректно», иначе там причина ошибки [FieldError]
  * (см. FieldError.kt).
  *
- * Поля соответствуют полям экрана входа (LoginActivity.kt, функция LoginWindow):
+ * Поля соответствуют полям экрана входа (LoginScreen.kt, функция LoginWindow):
  * - [name]     — поле «Имя»;
  * - [password] — поле «Пароль».
  */
