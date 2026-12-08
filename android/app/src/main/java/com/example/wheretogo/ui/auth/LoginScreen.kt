@@ -57,7 +57,7 @@ import com.example.wheretogo.ui.theme.exceptionTypeErrorStyle
  *
  * ## Параметры
  * @param onRedistrationClick вызывается по тапу на «Нет аккаунта? Зарегистрируйтесь».
- *   Навигация к экрану регистрации (RegistrationWindow в RegistrationActivity.kt).
+ *   Навигация к экрану регистрации (RegistrationWindow в RegistrationScreen.kt).
  *   (В имени параметра опечатка «Redistration», на работу не влияет.)
  * @param onLoginSuccess вызывается после успешного входа с двумя значениями:
  *   id пользователя (Long) и его логин (String) — они приходят из ответа сервера и

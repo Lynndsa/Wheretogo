@@ -53,12 +53,12 @@ import com.example.wheretogo.ui.theme.primaryButtonColors
  *   (RegisterViewModel.kt). Экран вызывает её методы и читает её состояния.
  * - Оформление (стили, цвета, отступы) берётся из пакета ui.theme: AppDimens, TextHeadStyle,
  *   TextLabelStyle, InputFieldShape, customTextFieldColors(), primaryButtonColors() и др.
- *   В отличие от экрана входа (LoginActivity.kt), где значения заданы прямо в коде,
+ *   В отличие от экрана входа (LoginScreen.kt), где значения заданы прямо в коде,
  *   здесь всё вынесено в тему.
  *
  * ## Параметры
  * @param onLoginClick вызывается по тапу на «Есть аккаунт» — переход на экран входа
- *   (LoginWindow в LoginActivity.kt).
+ *   (LoginWindow в LoginScreen.kt).
  * @param onRegisterSuccess вызывается после успешной регистрации с id пользователя (Long) и
  *   логином (String) из ответа сервера. Дальнейшие действия решает вызывающий код.
  * @param viewModel [RegisterViewModel]; создаётся функцией viewModel() и переживает
@@ -117,7 +117,7 @@ fun RegistrationWindow(
         // Текст ошибки под полем. Источник: RegisterViewModel.loginError
         // (локальная проверка или ответ сервера LOGIN_ERROR / LOGIN_EXISTS).
         // Обратите внимание: у этого поля нет isError = ..., поэтому рамка не краснеет
-        // (в LoginActivity.kt это сделано).
+        // (в LoginScreen.kt это сделано).
         viewModel.loginError?.let {
             Text(
                 text = it,
@@ -253,7 +253,7 @@ fun RegistrationWindow(
             // По нажатию передаём все значения в RegisterViewModel.register(...).
             // ViewModel сама проверит поля и отправит запрос; при успехе вызовет onSuccess,
             // а мы пробрасываем результат наружу в onRegisterSuccess.
-            // Примечание: у кнопки нет enabled = !viewModel.isLoading (как в LoginActivity.kt),
+            // Примечание: у кнопки нет enabled = !viewModel.isLoading (как в LoginScreen.kt),
             // поэтому во время запроса её можно нажать повторно.
             onClick = {
                 viewModel.register(name,
