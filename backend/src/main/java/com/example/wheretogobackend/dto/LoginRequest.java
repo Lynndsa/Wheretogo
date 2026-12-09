@@ -14,9 +14,6 @@ public class LoginRequest {
     @NotBlank(message = "Введите пароль")
     private String password;
 
-    public LoginRequest() {
-    }
-
     public LoginRequest(String login, String password) {
         this.login = login;
         this.password = password;

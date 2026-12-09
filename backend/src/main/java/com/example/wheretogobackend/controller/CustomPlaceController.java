@@ -22,13 +22,4 @@ public class CustomPlaceController {
         return customPlaceService.getAllPlaces();
     }
 
-    // Получение подробной информации о достопримечательности
-    @GetMapping("/{id}")
-    public ResponseEntity<DataEntity> getPlaceById(
-            @PathVariable Long id
-    ) {
-        return customPlaceService.getPlaceById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
-    }
 }

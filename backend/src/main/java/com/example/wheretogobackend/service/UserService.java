@@ -14,10 +14,6 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public boolean existUser(String login) {
-        return userRepository.existsByLogin(login);
-    }
-
     public UserEntity getUser(String login) {
         return userRepository.findByLogin(login)
                 .orElseThrow(() -> new RegistrationException("LOGIN_NOT_EXIST","Пользователь с таким логином не найден"));
