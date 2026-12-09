@@ -8,12 +8,11 @@ import java.io.Serializable;
 
 
 @Embeddable
-@Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
+@Getter @Setter @NoArgsConstructor @AllArgsConstructor
 @EqualsAndHashCode
 public class RoutePlaceId implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @Column(name = "id_route")
     private Integer idRoute;

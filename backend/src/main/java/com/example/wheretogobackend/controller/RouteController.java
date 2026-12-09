@@ -3,6 +3,7 @@ package com.example.wheretogobackend.controller;
 import com.example.wheretogobackend.dto.RouteCreateRequest;
 import com.example.wheretogobackend.dto.RouteResponse;
 import com.example.wheretogobackend.dto.RouteUpdateRequest;
+import com.example.wheretogobackend.service.RoutePlaceService;
 import com.example.wheretogobackend.service.RouteService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,7 @@ import java.util.List;
 public class RouteController {
 
     private final RouteService routeService;
+    private final RoutePlaceService routePlaceService;
 
     @PostMapping
     public RouteResponse create(@RequestParam Long userId, @Valid @RequestBody RouteCreateRequest req) {
@@ -53,18 +55,21 @@ public class RouteController {
     @PostMapping("/{idRoute}/places/{idCustomPlace}")
     public RouteResponse addPlace(@RequestParam Long userId, @PathVariable Integer idRoute,
                                   @PathVariable Long idCustomPlace) {
-        return routeService.addPlace(userId, idRoute, idCustomPlace);
+        routePlaceService.addPlace(userId, idRoute, idCustomPlace);
+        return routeService.getById(userId, idRoute);
     }
 
     @DeleteMapping("/{idRoute}/places/{idCustomPlace}")
     public RouteResponse removePlace(@RequestParam Long userId, @PathVariable Integer idRoute,
                                      @PathVariable Long idCustomPlace) {
-        return routeService.removePlace(userId, idRoute, idCustomPlace);
+        routePlaceService.removePlace(userId, idRoute, idCustomPlace);
+        return routeService.getById(userId, idRoute);
     }
 
     @PutMapping("/{idRoute}/places/order")
     public RouteResponse reorder(@RequestParam Long userId, @PathVariable Integer idRoute,
                                  @RequestBody List<Long> orderedPlaceIds) {
-        return routeService.reorder(userId, idRoute, orderedPlaceIds);
+        routePlaceService.reorder(userId, idRoute, orderedPlaceIds);
+        return routeService.getById(userId, idRoute);
     }
 }
