@@ -42,7 +42,7 @@ data class MenuItemData(val title: String, val route: String)
 private val menuItems = listOf(
     MenuItemData("Профиль", Destination.Profile.route),
     MenuItemData("Достопримечательности", Destination.Places.route),
-    MenuItemData("Избраное", Destination.Wishlist.route),
+    MenuItemData("Избранное", Destination.Wishlist.route),
     MenuItemData("Карта", Destination.Map.route),
     MenuItemData("Мои маршруты", Destination.MyRoutes.route),
     MenuItemData("Готовые маршруты", Destination.ReadyRoutes.route),

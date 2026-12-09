@@ -1,9 +1,10 @@
 package com.example.wheretogobackend.service;
 
-import com.example.wheretogobackend.mysql.entity.DataEntity;
-import com.example.wheretogobackend.mysql.repository.DataRepository;
+import com.example.wheretogobackend.mysql.entity.CustomPlaceEntity;
+import com.example.wheretogobackend.mysql.repository.CustomPlaceRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import java.util.Collections;
 import java.util.List;
 
 
@@ -12,11 +13,11 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CustomPlaceService {
 
-    private final DataRepository dataRepository;
+    private final CustomPlaceRepository customPlaceRepository;
 
-    // получение всех сохраненных мест
-    public List<DataEntity> getAllPlaces() {
-        return dataRepository.findAll();
+    // получение всех сохраненны[ мест
+    public List<CustomPlaceEntity> getAllPlaces() {
+        return customPlaceRepository.findAll();
     }
 
 

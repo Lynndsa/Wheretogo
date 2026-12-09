@@ -38,7 +38,7 @@ private fun getScreenTitle(route: String?): String {
         Destination.Map.route -> "КАРТА"
         Destination.Places.route,
         Destination.AttractionDetails.route -> "ДОСТОПРИМЕЧАТЕЛЬНОСТИ"
-        Destination.Wishlist.route -> "ИЗБРАНОЕ"
+        Destination.Wishlist.route -> "ИЗБРАННОЕ"
         Destination.MyRoutes.route -> "МОИ МАРШРУТЫ"
         Destination.ReadyRoutes.route -> "ГОТОВЫЕ МАРШРУТЫ"
         Destination.Settings.route -> "НАСТРОЙКИ"

@@ -11,6 +11,7 @@ import lombok.Getter;
 @Table(name = "favorites")
 public class Favorite {
 
+    //Составной первичный ключ, поэтому используется отдельный класс для этого
     @EmbeddedId
     private FavoriteId id;
 
