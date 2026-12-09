@@ -5,11 +5,13 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.Getter;
 
+//Класс для таблицы
 @Getter
 @Entity
 @Table(name = "favorites")
 public class Favorite {
 
+    //Составной первичный ключ, поэтому используется отдельный класс для этого
     @EmbeddedId
     private FavoriteId id;
 
