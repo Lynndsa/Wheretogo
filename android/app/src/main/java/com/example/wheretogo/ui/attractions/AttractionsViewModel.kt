@@ -80,12 +80,6 @@ class AttractionsViewModel(application: Application) :
         isAttractionLoading = false
     }
 
-    // Сброс выбранной достопримечательности
-    fun clearSelectedAttraction() {
-        selectedAttraction = null
-        attractionError = null
-        isAttractionLoading = false
-    }
 
     var favoriteIds by mutableStateOf<Set<Long>>(emptySet())
         private set
@@ -131,6 +125,10 @@ class AttractionsViewModel(application: Application) :
             return
         }
         val id = place.id
+        if (id == 0L) {
+            Log.e("FAV_ERROR", "ID достопримечательности не определен (равен 0)! place: name=${place.name}, place=$place")
+            return
+        }
         val wasFavorite = id in favoriteIds
 
         // Оптимистично меняем UI
@@ -146,15 +144,15 @@ class AttractionsViewModel(application: Application) :
 
                 if (!response.isSuccessful) {
                     val errorBody = response.errorBody()?.string()
-                    Log.e("FAV_ERROR", "Ошибка сервера: HTTP ${response.code()} | Body: $errorBody")
+                    Log.e("FAV_ERROR", "Ошибка сервера (userId=$uid, placeId=$id): HTTP ${response.code()} | Body: $errorBody")
                     rollback(id, wasFavorite)
                 } else {
-                    Log.d("FAV_SUCCESS", "Избранное успешно обновлено на сервере")
+                    Log.d("FAV_SUCCESS", "Избранное успешно обновлено на сервере (userId=$uid, placeId=$id)")
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("FAV_ERROR", "Исключение при запросе избранного", e)
+                Log.e("FAV_ERROR", "Исключение при запросе избранного (userId=$uid, placeId=$id)", e)
                 rollback(id, wasFavorite)
             }
         }

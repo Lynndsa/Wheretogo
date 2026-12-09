@@ -72,7 +72,7 @@ fun AttractionsListScreen(
     // Фильтрация мест по поиску и по избранному
     val filteredPlaces = remember(displayedPlaces, searchQuery, onlyFavorites, attractionsViewModel.favoriteIds) {
         displayedPlaces.filter { place ->
-            val matchesSearch = searchQuery.isBlank() || (place.title?.contains(searchQuery, ignoreCase = true) == true)
+            val matchesSearch = searchQuery.isBlank() || (place.name?.contains(searchQuery, ignoreCase = true) == true)
             val matchesFavorites = !onlyFavorites || attractionsViewModel.isFavorite(place)
             matchesSearch && matchesFavorites
         }
@@ -166,7 +166,7 @@ fun AttractionsListScreen(
                     items(
                         items = filteredPlaces,
                         key = {
-                            "${it.id}_${it.title}_${it.latitude}_${it.longitude}"
+                            "${it.id}_${it.name}_${it.latitude}_${it.longitude}"
                         }
                     ) { place ->
                         AttractionCard(
@@ -200,7 +200,7 @@ private fun AttractionCard(
         SubcomposeAsyncImage(
             model = place.imageUrl,
             imageLoader = imageLoader,
-            contentDescription = place.title,
+            contentDescription = place.name,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(300.dp)
@@ -234,9 +234,9 @@ private fun AttractionCard(
             }
         )
 
-        place.title?.takeIf { it.isNotBlank() }?.let { title ->
+        place.name?.takeIf { it.isNotBlank() }?.let { name ->
             Text(
-                text = title,
+                text = name,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 10.dp, bottom = 6.dp),

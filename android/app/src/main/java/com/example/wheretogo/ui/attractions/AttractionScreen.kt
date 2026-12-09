@@ -104,7 +104,7 @@ fun AttractionScreen(
                 SubcomposeAsyncImage(
                     model = attraction.imageUrl,
                     imageLoader = imageLoader,
-                    contentDescription = attraction.title,
+                    contentDescription = attraction.name,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -132,7 +132,7 @@ fun AttractionScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            attraction.title?.let {
+            attraction.name?.let {
                 Text(
                     text = it,
                     style = TextLabelStyle.copy(fontSize = 20.sp, textAlign = TextAlign.Center),
