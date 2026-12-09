@@ -1,13 +1,13 @@
 package com.example.wheretogobackend.mysql.entity;
 
-import com.example.wheretogobackend.mysql.entity.UserEntity;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
-
+// JPA-сущность, представляющая информацию о пользователя в базе данных
 @Entity
+// Название таблицы в базе данных
 @Table(name = "user_information")
 @Getter
 @Setter
