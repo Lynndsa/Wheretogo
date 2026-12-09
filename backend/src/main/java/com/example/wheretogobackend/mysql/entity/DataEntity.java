@@ -36,9 +36,6 @@ public class DataEntity {
     @Column(name = "website_url", length = 1000)
     private String websiteUrl;
 
-    @Column(name = "id_attraction")
-    private Integer idAttraction;
-
     @Column(name = "wikipedia_url", length = 500)
     private String wikipediaUrl;
 }

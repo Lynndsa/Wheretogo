@@ -46,24 +46,18 @@ interface ApiService {
     @GET("api/v1/custom-places")
     suspend fun getDataBase(): Response<List<PlaceItem>>
 
-    // Получение подробностей достопримечательности по ID
-    @GET("api/v1/custom-places/{id}")
-    suspend fun getPlaceDetails(
-        @Path("id") id: Long
-    ): Response<PlaceItem>
-
     @GET("api/favorites/{userId}")
     suspend fun getFavorites(@Path("userId") userId: Long): Response<List<Long>>
 
-    @POST("api/favorites/{userId}/{attractionId}")
+    @POST("api/favorites/{userId}/{customPlaceId}")
     suspend fun addFavorite(
         @Path("userId") userId: Long,
-        @Path("attractionId") attractionId: Long
+        @Path("customPlaceId") customPlaceId: Long
     ): Response<Unit>
 
-    @DELETE("api/favorites/{userId}/{attractionId}")
+    @DELETE("api/favorites/{userId}/{customPlaceId}")
     suspend fun removeFavorite(
         @Path("userId") userId: Long,
-        @Path("attractionId") attractionId: Long
+        @Path("customPlaceId") customPlaceId: Long
     ): Response<Unit>
 }

@@ -23,15 +23,4 @@ public class UserEntity {
     @Column(nullable = false)
     private String password;
 
-    public Long getIdUser() {
-        return idUser;
-    }
-
-    public String getPassword() {
-        return password;
-    }
-
-    public String getLogin() {
-        return login;
-    }
 }

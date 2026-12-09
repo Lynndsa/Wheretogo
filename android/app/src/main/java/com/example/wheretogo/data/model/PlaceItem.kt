@@ -3,10 +3,10 @@ package com.example.wheretogo.data.model
 import com.google.gson.annotations.SerializedName
 
 data class PlaceItem(
-    @SerializedName(value = "id_custom_place", alternate = ["idCustomPlace", "id", "idAttraction", "id_attraction"])
+    @SerializedName(value = "id_custom_place", alternate = ["id", "id_place", "idCustomPlace", "id_custom_places", "customplaceId"])
     val id: Long,
-    @SerializedName(value = "title", alternate = ["name"])
-    val title: String?,
+    @SerializedName(value = "name", alternate = ["title"])
+    val name: String?,
     val description: String?,
     val address: String?,
     val latitude: Double?,

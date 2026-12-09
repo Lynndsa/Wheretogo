@@ -72,7 +72,7 @@ class PlacesLoaderTest {
     }
 
     private fun place(id: Long, title: String) = PlaceItem(
-        id = id, title = title, description = null, address = null,
+        id = id, name = title, description = null, address = null,
         latitude = 59.9, longitude = 30.3, category = null,
         imageUrl = null, websiteUrl = null, wikipediaUrl = null
     )

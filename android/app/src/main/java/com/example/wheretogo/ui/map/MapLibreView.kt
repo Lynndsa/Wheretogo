@@ -416,7 +416,7 @@ private fun updatePlaces(
             )
         ).apply {
             addNumberProperty("index", index)
-            addStringProperty("title", place.title ?: "")
+            addStringProperty("title", place.name ?: "")
         }
     }
 
@@ -437,14 +437,14 @@ private fun removeDuplicatePlaces(
     places.forEach { place ->
         val latitude = place.latitude ?: return@forEach
         val longitude = place.longitude ?: return@forEach
-        val title = place.title
+        val title = place.name
             ?.trim()
             ?.lowercase()
             ?.takeIf { it.isNotEmpty() }
             ?: return@forEach
 
         val isDuplicate = uniquePlaces.any { existing ->
-            val existingTitle = existing.title
+            val existingTitle = existing.name
                 ?.trim()
                 ?.lowercase()
 

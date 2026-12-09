@@ -17,23 +17,23 @@ public class FavoriteService {
     }
 
     @Transactional(readOnly = true)
-    public List<Long> getFavoriteAttractionIds(Long userId) {
+    public List<Long> getFavoriteCustomPlaceIds(Long userId) {
         return repository.findByIdIdUser(userId).stream()
-                .map(f -> f.getId().getIdAttraction())
+                .map(f -> f.getId().getIdCustomPlace())
                 .toList();
     }
 
     @Transactional
-    public void add(Long userId, Long attractionId) {
-        FavoriteId id = new FavoriteId(userId, attractionId);
+    public void add(Long userId, Long idCustomPlace) {
+        FavoriteId id = new FavoriteId(userId, idCustomPlace);
         if (!repository.existsById(id)) {
             repository.save(new Favorite(id));
         }
     }
 
     @Transactional
-    public void remove(Long userId, Long attractionId) {
-        FavoriteId id = new FavoriteId(userId, attractionId);
+    public void remove(Long userId, Long idCustomPlace) {
+        FavoriteId id = new FavoriteId(userId, idCustomPlace);
         if (repository.existsById(id)) {
             repository.deleteById(id);
         }
