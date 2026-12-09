@@ -16,48 +16,84 @@ import javax.sql.DataSource;
 import java.util.HashMap;
 import java.util.Map;
 
-
-// 2. Включаем JPA-репозитории только из пакета mysql.repository и связываем их с бинами MySQL
+// Конфигурационный класс для подключения и настройки базы данных MySQL
 @Configuration
+
+// Включаем JPA-репозитории, расположенные в указанном пакете,
+// и связываем их с соответствующими компонентами MySQL
 @EnableJpaRepositories(
+        // Пакет, в котором находятся репозитории для работы с MySQL
         basePackages = "com.example.wheretogobackend.mysql.repository",
+
+        // Указываем фабрику EntityManager, которая будет использоваться репозиториями
         entityManagerFactoryRef = "mysqlEntityManagerFactory",
+
+        // Указываем менеджер транзакций для MySQL
         transactionManagerRef = "mysqlTransactionManager"
 )
 public class MySqlDbConfig {
 
-    // Создаем основной (Primary) источник данных на основе настроек spring.datasource.mysql из application.properties
+    // Создаем основной источник данных для подключения к MySQL
     @Primary
     @Bean(name = "mysqlDataSource")
+
+    // Загружаем настройки подключения из application.properties
+    // по префиксу spring.datasource.mysql
     @ConfigurationProperties(prefix = "spring.datasource.mysql")
     public DataSource dataSource() {
+
+        // Создаем источник данных на основе указанных настроек
         return DataSourceBuilder.create().build();
     }
 
-    // Настраиваем фабрику EntityManager для MySQL (сканируем только сущности из пакета mysql.entity)
+    // Создаем фабрику EntityManager для работы с сущностями MySQL
     @Primary
     @Bean(name = "mysqlEntityManagerFactory")
     public LocalContainerEntityManagerFactoryBean entityManagerFactory(
             EntityManagerFactoryBuilder builder,
+
+            // Получаем источник данных MySQL по имени бина
             @Qualifier("mysqlDataSource") DataSource dataSource) {
 
+        // Создаем карту дополнительных настроек Hibernate
         Map<String, Object> properties = new HashMap<>();
+
+        // Отключаем автоматическое создание и изменение структуры таблиц
         properties.put("hibernate.hbm2ddl.auto", "none");
+
+        // Указываем диалект Hibernate для работы с MySQL
         properties.put("hibernate.dialect", "org.hibernate.dialect.MySQLDialect");
 
+        // Настраиваем фабрику EntityManager
         return builder
+
+                // Указываем источник данных для подключения к MySQL
                 .dataSource(dataSource)
+
+                // Указываем пакет, в котором находятся JPA-сущности MySQL
                 .packages("com.example.wheretogobackend.mysql.entity")
+
+                // Задаем имя persistence unit для данной базы данных
                 .persistenceUnit("mysql")
+
+                // Передаем дополнительные настройки Hibernate
                 .properties(properties)
+
+                // Создаем и возвращаем фабрику EntityManager
                 .build();
     }
 
-    // Создаем основной менеджер транзакций для базы данных MySQL (база guide)
+    // Создаем менеджер транзакций для управления операциями с MySQL
     @Primary
     @Bean(name = "mysqlTransactionManager")
     public PlatformTransactionManager transactionManager(
-            @Qualifier("mysqlEntityManagerFactory") LocalContainerEntityManagerFactoryBean entityManagerFactory) {
+
+            // Получаем фабрику EntityManager для MySQL
+            @Qualifier("mysqlEntityManagerFactory")
+            LocalContainerEntityManagerFactoryBean entityManagerFactory) {
+
+        // Создаем JpaTransactionManager,
+        // который обеспечивает выполнение операций в рамках транзакций
         return new JpaTransactionManager(entityManagerFactory.getObject());
     }
 }

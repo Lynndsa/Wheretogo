@@ -1,7 +1,7 @@
 package com.example.wheretogobackend.dto;
 
 import lombok.Data;
-
+// DTO-класс для получения новых данных профиля пользователя от клиента
 @Data
 public class ProfileUpdateRequest {
 

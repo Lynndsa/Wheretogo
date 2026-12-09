@@ -2,7 +2,7 @@ package com.example.wheretogobackend.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
-
+// DTO-класс для получения данных профиля пользователя от сервера клиенту
 @Data
 @AllArgsConstructor
 public class ProfileResponse {
