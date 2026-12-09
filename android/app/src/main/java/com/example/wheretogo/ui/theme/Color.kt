@@ -14,3 +14,6 @@ val  ButtonColor = Color(0xff315C45)
 
 val MenuPanelColor = Color(0xFFA8E6A1)   // фон панели меню
 val MenuItemColor = Color(0xFFA0E096)    // кнопки пунктов меню
+
+val RouteCardColor = Color(0xFFD8EFD4)
+val RouteCardSelectedColor = Color(0xFFB0C9B0)
