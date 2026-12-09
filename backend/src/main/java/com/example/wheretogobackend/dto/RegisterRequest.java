@@ -3,7 +3,7 @@ package com.example.wheretogobackend.dto;
 import jakarta.validation.constraints.*;
 import lombok.Getter;
 import lombok.Setter;
-
+// DTO-класс для получения регистрационных данных пользователя от клиента
 @Getter
 @Setter
 public class RegisterRequest {

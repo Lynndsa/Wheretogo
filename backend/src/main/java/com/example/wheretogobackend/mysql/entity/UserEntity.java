@@ -5,7 +5,9 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+// JPA-сущность, представляющая пользователя в базе данных
 @Entity
+// Название таблицы в базе данных
 @Table(name = "users")
 @Data
 @NoArgsConstructor

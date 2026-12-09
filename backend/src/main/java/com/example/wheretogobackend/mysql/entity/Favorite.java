@@ -4,9 +4,10 @@ import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import lombok.Getter;
-
+// JPA-сущность, представляющая избранные места в базе данных
 @Getter
 @Entity
+// Название таблицы в базе данных
 @Table(name = "favorites")
 public class Favorite {
 

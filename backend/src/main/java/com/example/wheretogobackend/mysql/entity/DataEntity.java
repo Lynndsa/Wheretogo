@@ -2,8 +2,9 @@ package com.example.wheretogobackend.mysql.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-
+// JPA-сущность, представляющая пользовательские места в базе данных
 @Entity
+//Название таблицы в базе данных
 @Table(name = "custom_places")
 @Data
 @NoArgsConstructor

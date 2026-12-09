@@ -11,6 +11,8 @@ import java.io.Serializable;
 import java.util.Objects;
 
 @Embeddable
+// Класс для создания составного первичного ключа сущности Favorite
+// @Embeddable позволяет встраивать данный класс в другую JPA-сущность
 @Getter
 @NoArgsConstructor
 @SuppressWarnings("PMD.ImmutableField")
