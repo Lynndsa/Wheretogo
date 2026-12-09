@@ -30,6 +30,7 @@ import com.example.wheretogo.ui.attractions.AttractionsListScreen
 import com.example.wheretogo.ui.attractions.AttractionsViewModel
 import com.example.wheretogo.ui.map.MapWindow
 import com.example.wheretogo.ui.profile.ProfileScreen
+import com.example.wheretogo.ui.routes.RouteListScreen
 import kotlinx.coroutines.launch
 
 private fun getScreenTitle(route: String?): String {
@@ -252,9 +253,8 @@ fun AppNavHost(
                         onlyFavorites = true
                     )
                 }
-
                 composable(route = Destination.MyRoutes.route) {
-                    Placeholder("Мои маршруты")
+                    RouteListScreen()
                 }
 
                 composable(route = Destination.ReadyRoutes.route) {
