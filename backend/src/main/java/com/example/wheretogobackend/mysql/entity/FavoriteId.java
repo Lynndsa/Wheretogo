@@ -13,6 +13,7 @@ import java.util.Objects;
 @Embeddable
 @Getter
 @NoArgsConstructor
+@SuppressWarnings("PMD.ImmutableField")
 public class FavoriteId implements Serializable {
 
     @Serial
