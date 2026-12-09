@@ -1,10 +1,9 @@
 
 package com.example.wheretogobackend.controller;
 
-import com.example.wheretogobackend.mysql.entity.DataEntity;
+import com.example.wheretogobackend.mysql.entity.CustomPlaceEntity;
 import com.example.wheretogobackend.service.CustomPlaceService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -18,7 +17,7 @@ public class CustomPlaceController {
 
     // Получение всех достопримечательностей
     @GetMapping
-    public List<DataEntity> getAllPlaces() {
+    public List<CustomPlaceEntity> getAllPlaces() {
         return customPlaceService.getAllPlaces();
     }
 

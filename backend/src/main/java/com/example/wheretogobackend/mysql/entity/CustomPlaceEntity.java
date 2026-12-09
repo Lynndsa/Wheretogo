@@ -9,7 +9,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class DataEntity {
+public class CustomPlaceEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
