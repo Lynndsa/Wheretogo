@@ -71,6 +71,14 @@ val LinkTextStyle = TextStyle(
     textAlign = TextAlign.Center,
     fontSize = 15.sp,
     color = ButtonColor,
+    textDecoration = TextDecoration.Underline
+)
+
+
+val TextStyle = TextStyle(
+    textAlign = TextAlign.Justify,
+    fontSize = 15.sp,
+    color = ButtonColor,
 
 )
 val InputFieldShape = RoundedCornerShape(50.dp)
