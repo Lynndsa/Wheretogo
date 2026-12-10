@@ -3,7 +3,6 @@ package com.example.wheretogo.ui.attractions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import android.util.Log
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,29 +29,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.ui.theme.AppDimens
 import com.example.wheretogo.ui.theme.BackgroundColor
-import com.example.wheretogo.ui.theme.ButtonColor
 import com.example.wheretogo.ui.theme.ButtonTextStyle
 import com.example.wheretogo.ui.theme.InputFieldShape
 import com.example.wheretogo.ui.theme.LinkTextStyle
-import com.example.wheretogo.ui.theme.TextHeadStyle
 import com.example.wheretogo.ui.theme.TextLabelStyle
-import com.example.wheretogo.ui.theme.WhereToGoTheme
 import com.example.wheretogo.ui.theme.primaryButtonColors
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.remember
 import coil.ImageLoader
-import coil.compose.SubcomposeAsyncImage
+import com.example.wheretogo.ui.theme.TextStyle
 import okhttp3.OkHttpClient
 
 @Composable
@@ -89,7 +82,6 @@ fun AttractionScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundColor)
-            .statusBarsPadding()
     ) {
 
         Column(
@@ -145,7 +137,7 @@ fun AttractionScreen(
             if (!attraction.description.isNullOrBlank()) {
                 Text(
                     text = attraction.description,
-                    style = LinkTextStyle.copy(fontSize = 17.sp, textAlign = TextAlign.Start),
+                    style = TextStyle.copy(fontSize = 17.sp),
                 )
             }
 
@@ -157,7 +149,7 @@ fun AttractionScreen(
                 )
                 Text(
                     text = attraction.address,
-                    style = LinkTextStyle.copy(fontSize = 17.sp, textAlign = TextAlign.Start),
+                    style = TextStyle.copy(fontSize = 17.sp, textAlign = TextAlign.Start),
                 )
             }
 
