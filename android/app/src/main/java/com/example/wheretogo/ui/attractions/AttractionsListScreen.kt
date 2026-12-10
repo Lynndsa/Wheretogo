@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -165,13 +166,30 @@ fun AttractionsListScreen(
                             "${it.id}_${it.name}_${it.latitude}_${it.longitude}"
                         }
                     ) { place ->
-                        AttractionCard(
-                            place = place,
-                            imageLoader = imageLoader,
-                            onClick = {
-                                onPlaceClick(place)
+
+                        if (onlyFavorites) {
+                            SwipeToDeleteFavorite(
+                                onDelete = {
+                                    attractionsViewModel.removeFavoriteFromList(place)
+                                }
+                            ) {
+                                AttractionCard(
+                                    place = place,
+                                    imageLoader = imageLoader,
+                                    onClick = {
+                                        onPlaceClick(place)
+                                    }
+                                )
                             }
-                        )
+                        } else {
+                            AttractionCard(
+                                place = place,
+                                imageLoader = imageLoader,
+                                onClick = {
+                                    onPlaceClick(place)
+                                }
+                            )
+                        }
                     }
                 }
             }
@@ -188,6 +206,7 @@ private fun AttractionCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .background(BackgroundColor)
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -242,4 +261,46 @@ private fun AttractionCard(
             )
         }
     }
+}
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SwipeToDeleteFavorite(
+    onDelete: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val dismissState = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            if (value == SwipeToDismissBoxValue.EndToStart) {
+                onDelete()
+                true
+            } else {
+                false
+            }
+        }
+    )
+
+    SwipeToDismissBox(
+        state = dismissState,
+        enableDismissFromStartToEnd = false,
+        enableDismissFromEndToStart = true,
+        backgroundContent = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color(0xFFE53935))
+                    .padding(end = 24.dp),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Удалить из избранного",
+                    tint = Color.White
+                )
+            }
+        },
+        content = {
+            content()
+        }
+    )
 }

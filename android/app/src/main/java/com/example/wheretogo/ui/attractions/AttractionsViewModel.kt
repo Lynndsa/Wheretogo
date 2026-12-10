@@ -66,7 +66,7 @@ class AttractionsViewModel(application: Application) :
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                errorMessage = "Ошибка загрузки достопримечательностей"
+                errorMessage = "Ошибка загрузки достопримечательностей " + e.message
             } finally {
                 isLoading = false
             }
@@ -116,7 +116,7 @@ class AttractionsViewModel(application: Application) :
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // не критично: просто не покажем сердечки
+            e.message
         }
     }
     fun toggleFavorite(place: PlaceItem) {
@@ -160,5 +160,47 @@ class AttractionsViewModel(application: Application) :
 
     private fun rollback(id: Long, wasFavorite: Boolean) {
         favoriteIds = if (wasFavorite) favoriteIds + id else favoriteIds - id
+    }
+    // Удаление достопримечательности из избранного свайпом
+    fun removeFavoriteFromList(place: PlaceItem) {
+        val uid = userId ?: run {
+            Log.e("FAV_ERROR", "Пользователь не авторизован")
+            return
+        }
+
+        val id = place.id
+
+        if (id == 0L || id !in favoriteIds) return
+
+        // Сразу убираем место из избранного на экране
+        favoriteIds = favoriteIds - id
+
+        viewModelScope.launch {
+            try {
+                val response = RetrofitClient.apiService.removeFavorite(uid, id)
+
+                if (!response.isSuccessful) {
+                    Log.e(
+                        "FAV_ERROR",
+                        "Ошибка удаления: HTTP ${response.code()}"
+                    )
+
+                    // Возвращаем место в избранное при ошибке
+                    rollback(id, wasFavorite = true)
+                } else {
+                    Log.d(
+                        "FAV_SUCCESS",
+                        "Место успешно удалено из избранного: $id"
+                    )
+                }
+
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("FAV_ERROR", "Ошибка удаления из избранного", e)
+
+                rollback(id, wasFavorite = true)
+            }
+        }
     }
 }
