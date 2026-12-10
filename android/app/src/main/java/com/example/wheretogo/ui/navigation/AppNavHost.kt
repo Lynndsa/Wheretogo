@@ -163,7 +163,24 @@ fun AppNavHost(
                 }
 
                 composable(route = Destination.Profile.route) {
-                    ProfileScreen()
+                    ProfileScreen(
+                        onLogout = {
+                            scope.launch {
+                                // Очищаем сохранённую сессию пользователя
+                                SessionManager.clearSession(context)
+
+                                // Переходим на экран авторизации
+                                navController.navigate(Destination.Login.route) {
+                                    // Удаляем экраны авторизованной части приложения
+                                    popUpTo(Destination.Map.route) {
+                                        inclusive = true
+                                    }
+
+                                    launchSingleTop = true
+                                }
+                            }
+                        }
+                    )
                 }
 
                 composable(route = Destination.Map.route) {
