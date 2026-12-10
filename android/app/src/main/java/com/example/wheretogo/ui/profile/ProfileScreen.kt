@@ -107,13 +107,15 @@ fun ProfileScreen(
                 contentDescription = "Аватар",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .size(80.dp)
+                    .size(100.dp)
                     .clip(CircleShape)
             )
 
             Spacer(modifier = Modifier.height(AppDimens.LinkTopSpacer))
 
-            Text(text = login, style = LinkTextStyle)
+            Text(text = login,
+                color = ButtonColor,
+                style = ButtonTextStyle)
 
             Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
 
@@ -210,7 +212,7 @@ fun ProfileScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
+            Spacer(modifier = Modifier.height(3.dp))
 
             TextButton(
                 onClick = {

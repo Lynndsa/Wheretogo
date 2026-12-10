@@ -27,7 +27,7 @@ fun AppTopBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(70.dp)
+            .height(45.dp)
             .background(BackgroundColor)
     ) {
         IconButton(
