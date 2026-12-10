@@ -20,6 +20,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,9 +51,9 @@ import com.example.wheretogo.data.remote.dto.ProfileUpdateRequest
 
 @Composable
 fun ProfileScreen(
-    onMenuClick: () -> Unit = {},
+    onLogout: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel()
-) {
+){
     val context = LocalContext.current
 
     LaunchedEffect(Unit) {
@@ -206,6 +207,21 @@ fun ProfileScreen(
                 Text(
                     text = "Сохранить изменения",
                     style = ButtonTextStyle
+                )
+            }
+
+            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
+
+            TextButton(
+                onClick = {
+                    onLogout()
+                },
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                Text(
+                    text = "Выйти из аккаунта",
+                    style = LinkTextStyle,
+                    color = ButtonColor
                 )
             }
 
