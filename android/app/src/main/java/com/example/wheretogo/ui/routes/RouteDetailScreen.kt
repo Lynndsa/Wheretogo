@@ -2,7 +2,6 @@ package com.example.wheretogo.ui.routes
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,14 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -48,6 +45,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.wheretogo.BuildConfig
+import com.example.wheretogo.data.repository.RoutePoint
+import com.example.wheretogo.data.repository.WalkingRoute
+import kotlinx.coroutines.CancellationException
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.os.ConfigurationCompat
+import androidx.compose.runtime.mutableIntStateOf
+import android.util.Log
+import retrofit2.HttpException
+import java.util.Locale
 import com.example.wheretogo.ui.map.MapLibreView
 import com.example.wheretogo.ui.theme.BackgroundColor
 import com.example.wheretogo.ui.theme.ButtonColor
@@ -59,9 +66,11 @@ fun RouteDetailScreen(
     routesViewModel: RoutesViewModel,
     onBackClick: () -> Unit
 ) {
+    val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ROOT
     val route = routesViewModel.routes.find { it.id == routeId }
     val allPlaces = routesViewModel.allPlaces
     val actionError = routesViewModel.actionError
+    val optimizing = routesViewModel.optimizingRouteId != null
 
     var showAddPlaceDialog by remember { mutableStateOf(false) }
 
@@ -95,6 +104,34 @@ fun RouteDetailScreen(
     val mapPlaces = route.placeIds.mapNotNull { placeId ->
         allPlaces.find { it.id == placeId }
     }
+    val coordinates = mapPlaces.mapNotNull { place ->
+        val lat = place.latitude ?: return@mapNotNull null
+        val lon = place.longitude ?: return@mapNotNull null
+        if (lat in -90.0..90.0 && lon in -180.0..180.0) RoutePoint(lon, lat) else null
+    }
+    val complete = coordinates.size == route.placeIds.size
+    var walkingRoute by remember(routeId, coordinates, complete) { mutableStateOf<WalkingRoute?>(null) }
+    var routingError by remember(routeId, coordinates, complete) { mutableStateOf<String?>(null) }
+    var routingLoading by remember(routeId, coordinates, complete) { mutableStateOf(false) }
+    var retry by remember(routeId) { mutableIntStateOf(0) }
+    LaunchedEffect(routeId, coordinates, complete, retry) {
+        if (!complete || coordinates.size < 2) return@LaunchedEffect
+        routingLoading = true
+        routingError = null
+        try {
+            walkingRoute = routesViewModel.calculateWalkingRoute(coordinates)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e("ORS_ERROR", "Ошибка маршрутизации", e)
+            if (e is HttpException) {
+                Log.e("ORS_ERROR", "HTTP ${e.code()}: ${e.response()?.errorBody()?.string()}")
+            }
+            routingError = "Не удалось построить пешеходный маршрут"
+        } finally {
+            routingLoading = false
+        }
+    }
     val mapStyleUrl = remember {
         "https://api.maptiler.com/maps/base-v4/style.json?key=${BuildConfig.MAPTILER_API_KEY}"
     }
@@ -122,17 +159,6 @@ fun RouteDetailScreen(
 
             Spacer(Modifier.height(8.dp))
 
-            if (route.description.isNotBlank()) {
-                Text(
-                    text = route.description,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
-                    fontSize = 14.sp,
-                    color = ButtonColor
-                )
-                Spacer(Modifier.height(12.dp))
-            }
-
             if (actionError != null) {
                 Text(
                     text = actionError,
@@ -145,16 +171,40 @@ fun RouteDetailScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(0.85f)
+                    .weight(1.3f)
                     .clip(RoundedCornerShape(20.dp))
             ) {
                 MapLibreView(
                     modifier = Modifier.fillMaxSize(),
                     styleUrl = mapStyleUrl,
-                    places = mapPlaces
+                    places = mapPlaces,
+                    routeMode = true,
+                    routeLine = walkingRoute?.points.orEmpty()
                 )
             }
 
+            when {
+                !complete -> Text("Ожидание координат мест или координаты отсутствуют", color = ButtonColor, fontSize = 13.sp)
+                routingLoading -> Text("Построение маршрута…", color = ButtonColor)
+                routingError != null -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(routingError.orEmpty(), modifier = Modifier.weight(1f), color = Color.Red, fontSize = 13.sp)
+                    TextButton(onClick = { retry++ }) { Text("Повторить") }
+                }
+                walkingRoute != null -> walkingRoute?.let { result ->
+                    Text(String.format(locale, "%.1f км  ·  %d мин пешком", result.distanceMeters / 1000, kotlin.math.ceil(result.durationSeconds / 60).toInt()),
+                        color = ButtonColor, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                }
+            }
+            OutlinedButton(
+                onClick = { routesViewModel.optimizeRoute(routeId) },
+                enabled = !optimizing && !routingLoading && complete && walkingRoute != null && coordinates.size in 3..50,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (optimizing) "Оптимизация…" else "Оптимизировать маршрут")
+            }
+            routesViewModel.optimizationMessage?.let {
+                Text(it, color = ButtonColor, fontSize = 13.sp)
+            }
             Spacer(Modifier.height(16.dp))
 
             Row(
@@ -171,6 +221,7 @@ fun RouteDetailScreen(
                 )
 
                 Button(
+                    enabled = !optimizing,
                     onClick = { showAddPlaceDialog = true }
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -231,6 +282,7 @@ fun RouteDetailScreen(
                                     modifier = Modifier.weight(1f)
                                 )
                                 IconButton(
+                                    enabled = !optimizing,
                                     onClick = {
                                         routesViewModel.removePlace(route.id, placeId)
                                     }
@@ -250,6 +302,7 @@ fun RouteDetailScreen(
             Spacer(Modifier.height(16.dp))
 
             OutlinedButton(
+                enabled = !optimizing,
                 onClick = {
                     routesViewModel.deleteRoute(route.id)
                     onBackClick()
