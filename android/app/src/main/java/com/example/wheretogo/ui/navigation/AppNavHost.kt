@@ -1,4 +1,3 @@
-
 package com.example.wheretogo.ui.navigation
 
 import androidx.compose.foundation.layout.Box
@@ -18,9 +17,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.navArgument
 import com.example.wheretogo.Greeting
 import com.example.wheretogo.data.local.SessionManager
 import com.example.wheretogo.ui.auth.LoginWindow
@@ -30,20 +31,23 @@ import com.example.wheretogo.ui.attractions.AttractionsListScreen
 import com.example.wheretogo.ui.attractions.AttractionsViewModel
 import com.example.wheretogo.ui.map.MapWindow
 import com.example.wheretogo.ui.profile.ProfileScreen
+import com.example.wheretogo.ui.routes.CreateRouteScreen
+import com.example.wheretogo.ui.routes.RouteDetailScreen
 import com.example.wheretogo.ui.routes.RouteListScreen
+import com.example.wheretogo.ui.routes.RoutesViewModel
 import kotlinx.coroutines.launch
 
 private fun getScreenTitle(route: String?): String {
-    return when (route) {
-        Destination.Profile.route -> "ПРОФИЛЬ"
-        Destination.Map.route -> "КАРТА"
-        Destination.Places.route,
-        Destination.AttractionDetails.route -> "ДОСТОПРИМЕЧАТЕЛЬНОСТИ"
-        Destination.Wishlist.route -> "ИЗБРАННОЕ"
-        Destination.MyRoutes.route -> "МОИ МАРШРУТЫ"
-        Destination.ReadyRoutes.route -> "ГОТОВЫЕ МАРШРУТЫ"
-        Destination.Settings.route -> "НАСТРОЙКИ"
-        Destination.AddRoute.route -> "ДОБАВИТЬ МАРШРУТ"
+    return when {
+        route == Destination.Profile.route -> "ПРОФИЛЬ"
+        route == Destination.Map.route -> "КАРТА"
+        route == Destination.Places.route || route == Destination.AttractionDetails.route -> "ДОСТОПРИМЕЧАТЕЛЬНОСТИ"
+        route == Destination.Wishlist.route -> "ИЗБРАННОЕ"
+        route == Destination.MyRoutes.route -> "МОИ МАРШРУТЫ"
+        route == Destination.ReadyRoutes.route -> "ГОТОВЫЕ МАРШРУТЫ"
+        route == Destination.Settings.route -> "НАСТРОЙКИ"
+        route == Destination.AddRoute.route -> "ДОБАВИТЬ МАРШРУТ"
+        route?.startsWith("route_details/") == true -> "МАРШРУТ"
         else -> ""
     }
 }
@@ -56,6 +60,7 @@ fun AppNavHost(
     val scope = rememberCoroutineScope()
 
     val attractionsViewModel: AttractionsViewModel = viewModel()
+    val routeViewModel : RoutesViewModel = viewModel()
 
     var menuOpen by remember {
         mutableStateOf(false)
@@ -271,7 +276,15 @@ fun AppNavHost(
                     )
                 }
                 composable(route = Destination.MyRoutes.route) {
-                    RouteListScreen()
+                    RouteListScreen(
+                        viewModel = routeViewModel,
+                        onRouteClick = { route ->
+                            navController.navigate(Destination.RouteDetails.createRoute(route.id))
+                        },
+                        onAddRouteClick = {
+                            navController.navigate(Destination.AddRoute.route)
+                        }
+                    )
                 }
 
                 composable(route = Destination.ReadyRoutes.route) {
@@ -283,7 +296,29 @@ fun AppNavHost(
                 }
 
                 composable(route = Destination.AddRoute.route) {
-                    Placeholder("Добавить маршрут")
+                    CreateRouteScreen(
+                        routesViewModel = routeViewModel,
+                        onRouteCreated = {
+                            navController.popBackStack()
+                        },
+                        onBackClick = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
+
+                composable(
+                    route = Destination.RouteDetails.route,
+                    arguments = listOf(navArgument("routeId") { type = NavType.IntType })
+                ) { backStackEntry ->
+                    val routeId = backStackEntry.arguments?.getInt("routeId") ?: 0
+                    RouteDetailScreen(
+                        routeId = routeId,
+                        routesViewModel = routeViewModel,
+                        onBackClick = {
+                            navController.popBackStack()
+                        }
+                    )
                 }
             }
         }

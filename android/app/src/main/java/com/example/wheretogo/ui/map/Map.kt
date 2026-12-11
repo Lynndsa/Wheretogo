@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
 import android.util.Log
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -151,14 +150,18 @@ private fun rememberMapStyleUrl(): String {
  */
 @Composable
 private fun rememberPlaces(): List<PlaceItem> {
-    val context = LocalContext.current
     var places by remember { mutableStateOf<List<PlaceItem>>(emptyList()) }
 
     LaunchedEffect(Unit) {
-        val result = loadPlaces(RetrofitClient.apiService, places)
-        places = result.places
-        result.cause?.let { Log.e("MAP", result.error.orEmpty(), it) }
-        result.error?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+        while (places.isEmpty()) {
+            val result = loadPlaces(RetrofitClient.apiService, places)
+            if (result.places.isNotEmpty()) {
+                places = result.places
+                break
+            }
+            result.cause?.let { Log.e("MAP", result.error.orEmpty(), it) }
+            kotlinx.coroutines.delay(3000L) // Повторный запрос каждые 3 секунды, пока список пуст
+        }
     }
     return places
 }

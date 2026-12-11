@@ -6,6 +6,9 @@ import com.example.wheretogo.data.remote.dto.ProfileResponse
 import com.example.wheretogo.data.remote.dto.ProfileUpdateRequest
 import com.example.wheretogo.data.remote.dto.LoginRequest
 import com.example.wheretogo.data.remote.dto.RegisterRequest
+import com.example.wheretogo.data.remote.dto.RouteCreateRequest
+import com.example.wheretogo.data.remote.dto.RouteResponse
+import com.example.wheretogo.data.remote.dto.RouteUpdateRequest
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -13,6 +16,7 @@ import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
+import retrofit2.http.Query
 
 interface ApiService {
     @POST("api/test")
@@ -60,4 +64,58 @@ interface ApiService {
         @Path("userId") userId: Long,
         @Path("customPlaceId") customPlaceId: Long
     ): Response<Unit>
+
+    // ---------- Маршруты ----------
+
+    @POST("api/routes")
+    suspend fun createRoute(
+        @Query("userId") userId: Long,
+        @Body request: RouteCreateRequest
+    ): Response<RouteResponse>
+
+    @GET("api/routes/my")
+    suspend fun getMyRoutes(@Query("userId") userId: Long): Response<List<RouteResponse>>
+
+    @GET("api/routes/public")
+    suspend fun getPublicRoutes(): Response<List<RouteResponse>>
+
+    @GET("api/routes/{idRoute}")
+    suspend fun getRoute(
+        @Path("idRoute") idRoute: Int,
+        @Query("userId") userId: Long
+    ): Response<RouteResponse>
+
+    @PUT("api/routes/{idRoute}")
+    suspend fun updateRoute(
+        @Path("idRoute") idRoute: Int,
+        @Query("userId") userId: Long,
+        @Body request: RouteUpdateRequest
+    ): Response<RouteResponse>
+
+    @DELETE("api/routes/{idRoute}")
+    suspend fun deleteRoute(
+        @Path("idRoute") idRoute: Int,
+        @Query("userId") userId: Long
+    ): Response<Unit>
+
+    @POST("api/routes/{idRoute}/places/{idCustomPlace}")
+    suspend fun addPlaceToRoute(
+        @Path("idRoute") idRoute: Int,
+        @Path("idCustomPlace") idCustomPlace: Long,
+        @Query("userId") userId: Long
+    ): Response<RouteResponse>
+
+    @DELETE("api/routes/{idRoute}/places/{idCustomPlace}")
+    suspend fun removePlaceFromRoute(
+        @Path("idRoute") idRoute: Int,
+        @Path("idCustomPlace") idCustomPlace: Long,
+        @Query("userId") userId: Long
+    ): Response<RouteResponse>
+
+    @PUT("api/routes/{idRoute}/places/order")
+    suspend fun reorderRoutePlaces(
+        @Path("idRoute") idRoute: Int,
+        @Query("userId") userId: Long,
+        @Body orderedPlaceIds: List<Long>
+    ): Response<RouteResponse>
 }

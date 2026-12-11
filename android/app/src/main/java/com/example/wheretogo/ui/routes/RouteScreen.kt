@@ -13,14 +13,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.wheretogo.data.model.RouteData
 import com.example.wheretogo.ui.theme.ButtonColor
 import com.example.wheretogo.ui.theme.RouteCardColor
 
-data class RouteData(
-    val title: String,
-    val description: String,
-    val isSelected: Boolean = false
-)
 
 @Composable
 fun RouteScreen(
