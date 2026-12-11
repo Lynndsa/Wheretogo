@@ -46,7 +46,6 @@ private const val OFFLINE_WEST_LONGITUDE = 29.8000
 private const val OFFLINE_MIN_ZOOM = 9.0
 private const val OFFLINE_MAX_ZOOM = 13.0
 
-private const val TIME = 3.0
 
 /**
  * Экран карты.
