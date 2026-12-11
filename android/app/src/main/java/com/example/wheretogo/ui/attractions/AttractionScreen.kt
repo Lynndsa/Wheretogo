@@ -57,26 +57,7 @@ fun AttractionScreen(
     onAddToRouteClick: () -> Unit = {},
 ) {
     val uriHandler = LocalUriHandler.current
-    val context = LocalContext.current
-
-    val imageLoader = remember {
-        val okHttpClient = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                val request = chain.request().newBuilder()
-                    .header(
-                        "User-Agent",
-                        "WhereToGo/1.0 (Android; image loading)"
-                    )
-                    .build()
-
-                chain.proceed(request)
-            }
-            .build()
-
-        ImageLoader.Builder(context)
-            .okHttpClient(okHttpClient)
-            .build()
-    }
+    val imageLoader = rememberAttractionImageLoader()
 
     Column(
         modifier = Modifier

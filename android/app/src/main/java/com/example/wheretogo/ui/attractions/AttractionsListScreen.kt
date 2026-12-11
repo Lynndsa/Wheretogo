@@ -37,26 +37,7 @@ fun AttractionsListScreen(
     attractionsViewModel: AttractionsViewModel = viewModel(),
     onlyFavorites: Boolean = false
 ) {
-    val context = LocalContext.current
-
-    val imageLoader = remember {
-        val okHttpClient = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                val request = chain.request().newBuilder()
-                    .header(
-                        "User-Agent",
-                        "WhereToGo/1.0 (Android; image loading)"
-                    )
-                    .build()
-
-                chain.proceed(request)
-            }
-            .build()
-
-        ImageLoader.Builder(context)
-            .okHttpClient(okHttpClient)
-            .build()
-    }
+    val imageLoader = rememberAttractionImageLoader()
 
     val searchQuery = attractionsViewModel.searchQuery
     val displayedPlaces = attractionsViewModel.displayedPlaces
@@ -86,27 +67,10 @@ fun AttractionsListScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { attractionsViewModel.updateSearchQuery(it) },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(57.dp),
-                placeholder = {
-                    Text("Поиск достопримечательности...")
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Поиск"
-                    )
-                },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = ButtonColor,
-                    unfocusedBorderColor = ButtonColor
-                )
+            AttractionSearchField(
+                query = searchQuery,
+                onQueryChange = attractionsViewModel::updateSearchQuery,
+                modifier = Modifier.weight(1f)
             )
         }
 

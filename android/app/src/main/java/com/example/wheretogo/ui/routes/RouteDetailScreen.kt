@@ -1,5 +1,6 @@
 package com.example.wheretogo.ui.routes
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -28,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,10 +41,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.wheretogo.BuildConfig
+import com.example.wheretogo.ui.map.MapLibreView
 import com.example.wheretogo.ui.theme.BackgroundColor
 import com.example.wheretogo.ui.theme.ButtonColor
 
@@ -84,6 +92,13 @@ fun RouteDetailScreen(
         placeId to routesViewModel.getPlaceName(placeId)
     }
 
+    val mapPlaces = route.placeIds.mapNotNull { placeId ->
+        allPlaces.find { it.id == placeId }
+    }
+    val mapStyleUrl = remember {
+        "https://api.maptiler.com/maps/base-v4/style.json?key=${BuildConfig.MAPTILER_API_KEY}"
+    }
+
     // Places available to add (not yet in route)
     val availablePlaces = allPlaces.filter { it.id !in route.placeIds }
 
@@ -98,6 +113,8 @@ fun RouteDetailScreen(
         ) {
             Text(
                 text = route.title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = ButtonColor
@@ -108,6 +125,8 @@ fun RouteDetailScreen(
             if (route.description.isNotBlank()) {
                 Text(
                     text = route.description,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                     fontSize = 14.sp,
                     color = ButtonColor
                 )
@@ -123,13 +142,29 @@ fun RouteDetailScreen(
                 )
             }
 
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(0.85f)
+                    .clip(RoundedCornerShape(20.dp))
+            ) {
+                MapLibreView(
+                    modifier = Modifier.fillMaxSize(),
+                    styleUrl = mapStyleUrl,
+                    places = mapPlaces
+                )
+            }
+
+            Spacer(Modifier.height(16.dp))
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Достопримечательности в маршруте:",
+                    text = "Места маршрута · ${routePlaces.size}",
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = ButtonColor
@@ -162,7 +197,7 @@ fun RouteDetailScreen(
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    items(routePlaces, key = { it.first }) { (placeId, placeName) ->
+                    itemsIndexed(routePlaces, key = { _, item -> item.first }) { index, (placeId, placeName) ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
@@ -175,6 +210,20 @@ fun RouteDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .background(ButtonColor, CircleShape),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = (index + 1).toString(),
+                                        color = Color.White,
+                                        fontWeight = FontWeight.SemiBold,
+                                        fontSize = 14.sp
+                                    )
+                                }
+                                Spacer(Modifier.width(12.dp))
                                 Text(
                                     text = placeName,
                                     fontSize = 14.sp,
@@ -200,57 +249,26 @@ fun RouteDetailScreen(
 
             Spacer(Modifier.height(16.dp))
 
-            Button(
+            OutlinedButton(
                 onClick = {
                     routesViewModel.deleteRoute(route.id)
                     onBackClick()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
+                border = BorderStroke(1.dp, Color(0xFFE53935)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE53935)),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Удалить маршрут", color = Color.White)
+                Text("Удалить маршрут")
             }
         }
     }
 
     if (showAddPlaceDialog) {
-        AlertDialog(
-            onDismissRequest = { showAddPlaceDialog = false },
-            title = { Text("Добавить достопримечательность") },
-            text = {
-                if (availablePlaces.isEmpty()) {
-                    Text("Все доступные места уже добавлены в маршрут.")
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.height(300.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(availablePlaces, key = { it.id }) { place ->
-                            Card(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        routesViewModel.addPlace(route.id, place.id)
-                                        showAddPlaceDialog = false
-                                    },
-                                shape = RoundedCornerShape(8.dp)
-                            ) {
-                                Text(
-                                    text = place.name ?: "Место #${place.id}",
-                                    modifier = Modifier.padding(12.dp),
-                                    fontSize = 14.sp,
-                                    color = ButtonColor
-                                )
-                            }
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAddPlaceDialog = false }) {
-                    Text("Закрыть")
-                }
-            }
+        AddPlaceBottomSheet(
+            availablePlaces = availablePlaces,
+            actionError = actionError,
+            onAddPlace = { place -> routesViewModel.addPlace(route.id, place.id) },
+            onDismiss = { showAddPlaceDialog = false }
         )
     }
 }
