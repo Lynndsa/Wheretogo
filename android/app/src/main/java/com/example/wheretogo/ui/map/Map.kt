@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,7 @@ import com.example.wheretogo.BuildConfig
 import com.example.wheretogo.data.local.OfflineMapManager
 import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.data.remote.RetrofitClient
+import com.example.wheretogo.data.repository.PlacesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.maplibre.android.geometry.LatLng
@@ -44,7 +46,6 @@ private const val OFFLINE_WEST_LONGITUDE = 29.8000
 private const val OFFLINE_MIN_ZOOM = 9.0
 private const val OFFLINE_MAX_ZOOM = 13.0
 
-private const val TIME = 3.0
 
 /**
  * Экран карты.
@@ -153,23 +154,7 @@ private fun rememberMapStyleUrl(): String {
  */
 @Composable
 private fun rememberPlaces(): List<PlaceItem> {
-    var places by remember {
-        mutableStateOf<List<PlaceItem>>(emptyList())
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            val result = loadPlaces(RetrofitClient.apiService, places)
-
-            if (result.error == null && result.cause == null) {
-                places = result.places
-                break
-            }
-
-            Log.e("MAP", result.error.orEmpty(), result.cause)
-            kotlinx.coroutines.delay(TIME.milliseconds)
-        }
-    }
+    val places by PlacesRepository.places.collectAsState()
 
     return places
 }

@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.wheretogo.data.local.SessionManager
 import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.data.remote.RetrofitClient
+import com.example.wheretogo.data.repository.PlacesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -19,59 +20,25 @@ import kotlinx.coroutines.launch
 class AttractionsViewModel(application: Application) :
     AndroidViewModel(application) {
 
-    var attractions by mutableStateOf<List<PlaceItem>>(emptyList())
-        private set
+    val attractions = PlacesRepository.places
+    val isLoading = PlacesRepository.isLoading
+    val errorMessage = PlacesRepository.error
 
     var searchQuery by mutableStateOf("")
         private set
-
-    var isLoading by mutableStateOf(true)
-        private set
-
-    var errorMessage by mutableStateOf<String?>(null)
-        private set
-
     var selectedAttraction by mutableStateOf<PlaceItem?>(null)
         private set
-
     var isAttractionLoading by mutableStateOf(false)
         private set
-
     var attractionError by mutableStateOf<String?>(null)
         private set
-
     val displayedPlaces: List<PlaceItem>
-        get() = attractions
-
+        get() = attractions.value
 
     fun updateSearchQuery(query: String) {
         searchQuery = query
     }
 
-    private fun loadAttractions() {
-        viewModelScope.launch {
-            try {
-                isLoading = true
-                errorMessage = null
-
-                val response = RetrofitClient.apiService.getDataBase()
-
-                if (response.isSuccessful) {
-                    attractions = response.body().orEmpty()
-                    errorMessage = null
-                } else {
-                    errorMessage = "Не удалось загрузить места: ${response.code()}"
-                }
-
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                errorMessage = "Ошибка загрузки достопримечательностей " + e.message
-            } finally {
-                isLoading = false
-            }
-        }
-    }
 
     // Выбор места из уже загруженного списка
     fun selectAttraction(place: PlaceItem) {
@@ -91,7 +58,6 @@ class AttractionsViewModel(application: Application) :
     private var userId: Long? = null
 
     init {
-        loadAttractions()
         observeUser()
     }
 

@@ -36,6 +36,8 @@ import com.example.wheretogo.ui.routes.RouteDetailScreen
 import com.example.wheretogo.ui.routes.RouteListScreen
 import com.example.wheretogo.ui.routes.RoutesViewModel
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.LaunchedEffect
+import com.example.wheretogo.data.repository.PlacesRepository
 
 private fun getScreenTitle(route: String?): String {
     return when {
@@ -60,11 +62,17 @@ fun AppNavHost(
     val scope = rememberCoroutineScope()
 
     val attractionsViewModel: AttractionsViewModel = viewModel()
-    val routeViewModel : RoutesViewModel = viewModel()
+    val routeViewModel: RoutesViewModel = viewModel()
+
+    // Первоначальная загрузка всех достопримечательностей
+    LaunchedEffect(Unit) {
+        PlacesRepository.loadPlaces()
+    }
 
     var menuOpen by remember {
         mutableStateOf(false)
     }
+
 
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -226,6 +234,7 @@ fun AppNavHost(
 
                 composable(route = Destination.AttractionDetails.route) {
                     val attraction = attractionsViewModel.selectedAttraction
+                    val isLoading by attractionsViewModel.isLoading.collectAsState()
 
                     when {
                         attraction != null -> {
@@ -236,7 +245,7 @@ fun AppNavHost(
                             )
                         }
 
-                        attractionsViewModel.isLoading -> {
+                        isLoading -> {
                             Box(
                                 modifier = Modifier.fillMaxSize(),
                                 contentAlignment = Alignment.Center
