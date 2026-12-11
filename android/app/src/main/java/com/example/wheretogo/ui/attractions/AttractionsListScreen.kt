@@ -12,6 +12,8 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,9 +42,6 @@ fun AttractionsListScreen(
     val imageLoader = rememberAttractionImageLoader()
 
     val searchQuery = attractionsViewModel.searchQuery
-    val displayedPlaces = attractionsViewModel.displayedPlaces
-    val isLoading = attractionsViewModel.isLoading
-    val errorMessage = attractionsViewModel.errorMessage
 
 
     // Фильтрация мест по поиску и по избранному
@@ -87,16 +86,18 @@ fun AttractionsListScreen(
                 }
             }
 
-            errorMessage != null && displayedPlaces.isEmpty() -> {
+            displayedPlaces.isEmpty() -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = errorMessage,
-                        color = Color.Red,
-                        textAlign = TextAlign.Center
-                    )
+                    errorMessage?.let {
+                        Text(
+                            text = it,
+                            color = Color.Red,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
 
