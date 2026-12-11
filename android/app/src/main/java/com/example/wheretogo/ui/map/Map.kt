@@ -30,6 +30,7 @@ import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 import retrofit2.HttpException
 import java.io.IOException
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val DEFAULT_LATITUDE = 59.9386
 private const val DEFAULT_LONGITUDE = 30.3141
@@ -42,6 +43,8 @@ private const val OFFLINE_WEST_LONGITUDE = 29.8000
 
 private const val OFFLINE_MIN_ZOOM = 9.0
 private const val OFFLINE_MAX_ZOOM = 13.0
+
+private const val TIME = 3.0
 
 /**
  * Экран карты.
@@ -150,19 +153,24 @@ private fun rememberMapStyleUrl(): String {
  */
 @Composable
 private fun rememberPlaces(): List<PlaceItem> {
-    var places by remember { mutableStateOf<List<PlaceItem>>(emptyList()) }
+    var places by remember {
+        mutableStateOf<List<PlaceItem>>(emptyList())
+    }
 
     LaunchedEffect(Unit) {
-        while (places.isEmpty()) {
+        while (true) {
             val result = loadPlaces(RetrofitClient.apiService, places)
-            if (result.places.isNotEmpty()) {
+
+            if (result.error == null && result.cause == null) {
                 places = result.places
                 break
             }
-            result.cause?.let { Log.e("MAP", result.error.orEmpty(), it) }
-            kotlinx.coroutines.delay(3000L) // Повторный запрос каждые 3 секунды, пока список пуст
+
+            Log.e("MAP", result.error.orEmpty(), result.cause)
+            kotlinx.coroutines.delay(TIME.milliseconds)
         }
     }
+
     return places
 }
 
