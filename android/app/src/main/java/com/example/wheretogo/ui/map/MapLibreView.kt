@@ -59,6 +59,11 @@ import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
+import org.maplibre.geojson.LineString
+import org.maplibre.android.style.layers.LineLayer
+import org.maplibre.android.style.layers.PropertyFactory.*
+import org.maplibre.android.geometry.LatLngBounds
+import com.example.wheretogo.data.repository.RoutePoint
 import kotlin.math.asin
 import kotlin.math.cos
 import kotlin.math.pow
@@ -126,7 +131,9 @@ fun MapLibreView(
     isLocationGranted: Boolean = false,
     onCameraCenterChanged: (LatLng, Int) -> Unit = { _, _ -> },
     onPlaceClick: (PlaceItem) -> Unit = {},
-    onMapClick: () -> Unit = {}
+    onMapClick: () -> Unit = {},
+    routeMode: Boolean = false,
+    routeLine: List<RoutePoint> = emptyList()
 ) {
     if (LocalInspectionMode.current) {
         MapPreview(modifier)
@@ -161,6 +168,7 @@ fun MapLibreView(
         createMapView(
             context = context,
             styleUrl = styleUrl,
+            routeMode = routeMode,
             initialCenter = initialCenter,
             initialZoom = initialZoom,
             onMapReady = { readyMap ->
@@ -179,12 +187,42 @@ fun MapLibreView(
         mapView = mapView
     )
 
-    LaunchedEffect(places, styleReady) {
+    LaunchedEffect(places, styleReady, map, routeMode) {
         if (styleReady) {
             displayedPlaces = updatePlaces(
                 map = map,
-                places = places
+                places = places,
+                routeMode = routeMode
             )
+        }
+    }
+
+    LaunchedEffect(routeLine, styleReady, map, routeMode) {
+        if (routeMode && styleReady) {
+            val features = if (routeLine.size >= 2) listOf(Feature.fromGeometry(
+                LineString.fromLngLats(routeLine.map { Point.fromLngLat(it.longitude, it.latitude) })
+            )) else emptyList()
+            map?.style?.getSourceAs<GeoJsonSource>("walking-source")
+                ?.setGeoJson(FeatureCollection.fromFeatures(features))
+        }
+    }
+
+    LaunchedEffect(places, routeLine, styleReady, map, routeMode) {
+        val currentMap = map ?: return@LaunchedEffect
+        if (!routeMode || !styleReady) return@LaunchedEffect
+        val points = (places.mapNotNull { p ->
+            val lat = p.latitude ?: return@mapNotNull null
+            val lon = p.longitude ?: return@mapNotNull null
+            if (lat in -90.0..90.0 && lon in -180.0..180.0) LatLng(lat, lon) else null
+        } + routeLine.map { LatLng(it.latitude, it.longitude) }).distinct()
+        if (points.isEmpty()) return@LaunchedEffect
+        // Дожидаемся размеров AndroidView перед масштабированием.
+        mapView.post {
+            if (mapView.width > 0 && mapView.height > 0) {
+                if (points.size == 1) currentMap.moveCamera(CameraUpdateFactory.newLatLngZoom(points.first(), 15.0))
+                else currentMap.moveCamera(CameraUpdateFactory.newLatLngBounds(
+                    LatLngBounds.Builder().includes(points).build(), 48))
+            }
         }
     }
 
@@ -245,6 +283,7 @@ private fun createMapView(
     styleUrl: String,
     initialCenter: LatLng,
     initialZoom: Double,
+    routeMode: Boolean,
     onMapReady: (MapLibreMap) -> Unit,
     onStyleReady: () -> Unit
 ): MapView {
@@ -260,7 +299,7 @@ private fun createMapView(
                 .build()
 
             map.setStyle(styleUrl) { style ->
-                configureMapStyle(style)
+                configureMapStyle(style, routeMode)
                 onStyleReady()
             }
         }
@@ -268,8 +307,23 @@ private fun createMapView(
 }
 
 private fun configureMapStyle(
-    style: org.maplibre.android.maps.Style
+    style: org.maplibre.android.maps.Style,
+    routeMode: Boolean
 ) {
+    if (routeMode) {
+        style.addSource(GeoJsonSource("walking-source"))
+        style.addLayer(LineLayer("walking-outline", "walking-source").withProperties(
+            lineColor("#FFFFFF"), lineWidth(8f), lineCap("round"), lineJoin("round")))
+        style.addLayer(LineLayer("walking-line", "walking-source").withProperties(
+            lineColor("#315D46"), lineWidth(5f), lineCap("round"), lineJoin("round")))
+        style.addSource(GeoJsonSource(PLACES_SOURCE))
+        style.addLayer(CircleLayer(PLACES_LAYER, PLACES_SOURCE).withProperties(
+            circleRadius(13f), circleColor("#315D46"), circleStrokeColor("#FFFFFF"), circleStrokeWidth(2f)))
+        style.addLayer(SymbolLayer(LABELS_LAYER, PLACES_SOURCE).withProperties(
+            textField(Expression.get("number")), textSize(13f), textColor("#FFFFFF"),
+            textAllowOverlap(true), textIgnorePlacement(true)))
+        return
+    }
     style.addSource(
         GeoJsonSource(
             PLACES_SOURCE,
@@ -404,9 +458,10 @@ private fun MapLifecycleEffect(
 
 private fun updatePlaces(
     map: MapLibreMap?,
-    places: List<PlaceItem>
+    places: List<PlaceItem>,
+    routeMode: Boolean = false
 ): List<PlaceItem> {
-    val uniquePlaces = removeDuplicatePlaces(places)
+    val uniquePlaces = if (routeMode) places.filter { it.latitude?.let { v -> v in -90.0..90.0 } == true && it.longitude?.let { v -> v in -180.0..180.0 } == true } else removeDuplicatePlaces(places)
 
     val features = uniquePlaces.mapIndexed { index, place ->
         Feature.fromGeometry(
@@ -416,6 +471,7 @@ private fun updatePlaces(
             )
         ).apply {
             addNumberProperty("index", index)
+            addStringProperty("number", (places.indexOf(place) + 1).toString())
             addStringProperty("title", place.name ?: "")
         }
     }
