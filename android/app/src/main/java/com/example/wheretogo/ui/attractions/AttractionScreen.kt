@@ -55,6 +55,7 @@ fun AttractionScreen(
     isFavorite: Boolean = false,
     onFavoriteClick: () -> Unit = {},
     onAddToRouteClick: () -> Unit = {},
+    fromRoute: Boolean = false,
 ) {
     val uriHandler = LocalUriHandler.current
     val imageLoader = rememberAttractionImageLoader()
@@ -158,19 +159,28 @@ fun AttractionScreen(
             Spacer(Modifier.height(16.dp))
         }
 
-        // Кнопка закреплена внизу и не прокручивается
-        Button(
-            onClick = onAddToRouteClick,
-            colors = primaryButtonColors(),
-            shape = InputFieldShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppDimens.ButtonHorizontalPadding)
-                .padding(top = 12.dp, bottom = 12.dp)
-                .navigationBarsPadding()
-                .height(AppDimens.ButtonHeight)
-        ) {
-            Text(text = "Добавить в маршрут", style = ButtonTextStyle.copy(fontSize = 16.sp))
+        if (fromRoute) {
+            AudioGuidePlayer(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .navigationBarsPadding()
+            )
+        } else {
+            // Кнопка закреплена внизу и не прокручивается
+            Button(
+                onClick = onAddToRouteClick,
+                colors = primaryButtonColors(),
+                shape = InputFieldShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AppDimens.ButtonHorizontalPadding)
+                    .padding(top = 12.dp, bottom = 12.dp)
+                    .navigationBarsPadding()
+                    .height(AppDimens.ButtonHeight)
+            ) {
+                Text(text = "Добавить в маршрут", style = ButtonTextStyle.copy(fontSize = 16.sp))
+            }
         }
     }
 }

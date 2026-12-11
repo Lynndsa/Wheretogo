@@ -37,8 +37,11 @@ import com.example.wheretogo.ui.routes.RouteListScreen
 import com.example.wheretogo.ui.routes.RoutesViewModel
 import kotlinx.coroutines.launch
 
+private const val ROUTE_ATTRACTION_DETAILS = "route_attraction/{placeId}"
+
 private fun getScreenTitle(route: String?): String {
     return when {
+        route == ROUTE_ATTRACTION_DETAILS -> "ДОСТОПРИМЕЧАТЕЛЬНОСТЬ"
         route == Destination.Profile.route -> "ПРОФИЛЬ"
         route == Destination.Map.route -> "КАРТА"
         route == Destination.Places.route || route == Destination.AttractionDetails.route -> "ДОСТОПРИМЕЧАТЕЛЬНОСТИ"
@@ -317,8 +320,35 @@ fun AppNavHost(
                         routesViewModel = routeViewModel,
                         onBackClick = {
                             navController.popBackStack()
+                        },
+                        onPlaceClick = { placeId ->
+                            navController.navigate("route_attraction/$placeId")
                         }
                     )
+                }
+
+                composable(
+                    route = ROUTE_ATTRACTION_DETAILS,
+                    arguments = listOf(navArgument("placeId") { type = NavType.LongType })
+                ) { entry ->
+                    val placeId = entry.arguments?.getLong("placeId")
+                    val attraction = routeViewModel.allPlaces.find { it.id == placeId }
+
+                    if (attraction != null) {
+                        AttractionScreen(
+                            attraction = attraction,
+                            isFavorite = attractionsViewModel.isFavorite(attraction),
+                            onFavoriteClick = { attractionsViewModel.toggleFavorite(attraction) },
+                            fromRoute = true
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Достопримечательность не найдена")
+                        }
+                    }
                 }
             }
         }
