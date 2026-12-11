@@ -14,12 +14,12 @@ import com.example.wheretogo.data.remote.RetrofitClient
 import com.example.wheretogo.data.remote.dto.RouteCreateRequest
 import com.example.wheretogo.data.remote.dto.RouteResponse
 import com.example.wheretogo.data.remote.dto.RouteUpdateRequest
+import com.example.wheretogo.data.repository.PlacesRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import retrofit2.Response
-import kotlin.collections.orEmpty
 
 class RoutesViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -35,32 +35,61 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
-    /** Ошибка последнего действия (создание, удаление и т.д.), её можно показать в Snackbar */
+    /** Ошибка последнего действия */
     var actionError by mutableStateOf<String?>(null)
         private set
 
-    // id места -> название, чтобы собирать цепочку "A → B → C"
-    private var placeNames: Map<Long, String> = emptyMap()
-
-    fun getPlaceName(id: Long): String = placeNames[id] ?: "Место #$id"
-
+    // Общий список мест из репозитория
     var allPlaces by mutableStateOf<List<PlaceItem>>(emptyList())
         private set
 
-    // id текущего пользователя, обновляется при входе/выходе
+    // Исходные данные маршрутов для обновления названий мест
+    private var routeResponses: List<RouteResponse> = emptyList()
+
+    // ID текущего пользователя
     private var userId: Long? = null
 
     init {
+        observePlaces()
         observeUser()
     }
 
+    /**
+     * Наблюдаем за общим списком мест.
+     * При обновлении списка пересобираем маршруты.
+     */
+    private fun observePlaces() {
+        viewModelScope.launch {
+            PlacesRepository.places.collectLatest { places ->
+                allPlaces = places
+                updateRouteData()
+            }
+        }
+    }
+
+    /**
+     * Получаем название места из общего репозитория.
+     */
+    fun getPlaceName(id: Long): String {
+        return PlacesRepository.getPlaceName(id)
+    }
+
+    /**
+     * Наблюдаем за авторизацией пользователя.
+     */
     private fun observeUser() {
         viewModelScope.launch {
             SessionManager.getUserId(appContext)
                 .distinctUntilChanged()
                 .collectLatest { id ->
                     userId = id
-                    routes = emptyList()          // сбрасываем чужие маршруты
+
+                    // Сбрасываем маршруты предыдущего пользователя
+                    routeResponses = emptyList()
+                    routes = emptyList()
+                    errorMessage = null
+                    actionError = null
+
                     if (id != null) {
                         loadRoutes()
                     } else {
@@ -70,56 +99,61 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    /**
+     * Запрашиваем места через общий репозиторий.
+     * Если они уже загружены, сетевого запроса не будет.
+     */
     fun loadAllPlaces() {
         viewModelScope.launch {
-            try {
-                if (allPlaces.isEmpty()) {
-                    val placesResp = api.getDataBase()
-                    if (placesResp.isSuccessful) {
-                        val body = placesResp.body() ?: emptyList()
-                        allPlaces = body
-                        placeNames = body.associate { it.id to (it.name ?: "Место #${it.id}") }
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e("ROUTE_ERROR", "Failed to load all places", e)
-            }
+            PlacesRepository.loadPlaces()
         }
     }
 
+    /**
+     * Загружаем маршруты текущего пользователя.
+     */
     fun loadRoutes() {
-        loadAllPlaces()
         val uid = userId ?: return
+
         viewModelScope.launch {
             try {
                 isLoading = true
                 errorMessage = null
 
-                // названия мест нужны один раз, дальше берём из кэша
-                if (placeNames.isEmpty()) {
-                    val placesResp = api.getDataBase()
-                    if (placesResp.isSuccessful) {
-                        val body = placesResp.body() ?: emptyList()
-                        allPlaces = body
-                        placeNames = body.associate { it.id to (it.name ?: "Место #${it.id}") }
-                    }
+                val response: Response<List<RouteResponse>> =
+                    api.getMyRoutes(uid)
+
+                // Проверяем, что пользователь не сменился
+                if (userId != uid) return@launch
+
+                if (response.isSuccessful) {
+                    routeResponses = response.body().orEmpty()
+                    updateRouteData()
+                } else {
+                    errorMessage =
+                        "Не удалось загрузить маршруты: ${response.code()}"
                 }
 
-                val response: Response<List<RouteResponse>> = api.getMyRoutes(uid)
-                if (response.isSuccessful) {
-                    val body: List<RouteResponse> = response.body() ?: emptyList()
-                    routes = body.map { toRouteData(it) }
-                } else {
-                    errorMessage = "Не удалось загрузить маршруты: ${response.code()}"
-                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                errorMessage = "Ошибка загрузки маршрутов: ${e.message}"
+                if (userId == uid) {
+                    errorMessage =
+                        "Ошибка загрузки маршрутов: ${e.message}"
+                }
             } finally {
-                isLoading = false
+                if (userId == uid) {
+                    isLoading = false
+                }
             }
         }
+    }
+
+    /**
+     * Обновляем отображаемые данные маршрутов.
+     */
+    private fun updateRouteData() {
+        routes = routeResponses.map { toRouteData(it) }
     }
 
     fun createRoute(
@@ -130,7 +164,15 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit = {}
     ) {
         mutate(onSuccess) { uid ->
-            api.createRoute(uid, RouteCreateRequest(name, description, isPublic, placeIds))
+            api.createRoute(
+                uid,
+                RouteCreateRequest(
+                    name,
+                    description,
+                    isPublic,
+                    placeIds
+                )
+            )
         }
     }
 
@@ -142,69 +184,127 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         onSuccess: () -> Unit = {}
     ) {
         mutate(onSuccess) { uid ->
-            api.updateRoute(idRoute, uid, RouteUpdateRequest(name, description, isPublic))
+            api.updateRoute(
+                idRoute,
+                uid,
+                RouteUpdateRequest(
+                    name,
+                    description,
+                    isPublic
+                )
+            )
         }
     }
 
     fun deleteRoute(idRoute: Int) {
-        val previous = routes
-        // оптимистично убираем с экрана
-        routes = routes.filterNot { it.id == idRoute }
-
         val uid = userId ?: return
+
+        val previous = routeResponses
+
+        // Оптимистично убираем маршрут с экрана
+        routeResponses = routeResponses.filterNot {
+            it.idRoute == idRoute
+        }
+
+        updateRouteData()
+
         viewModelScope.launch {
             try {
                 val response = api.deleteRoute(idRoute, uid)
+
+                if (userId != uid) return@launch
+
                 if (!response.isSuccessful) {
-                    Log.e("ROUTE_ERROR", "Удаление: HTTP ${response.code()}")
-                    routes = previous
+                    Log.e(
+                        "ROUTE_ERROR",
+                        "Удаление: HTTP ${response.code()}"
+                    )
+
+                    routeResponses = previous
+                    updateRouteData()
+
                     actionError = "Не удалось удалить маршрут"
                 }
+
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e("ROUTE_ERROR", "Удаление маршрута", e)
-                routes = previous
-                actionError = "Нет соединения с сервером"
+
+                if (userId == uid) {
+                    routeResponses = previous
+                    updateRouteData()
+
+                    actionError = "Нет соединения с сервером"
+                }
             }
         }
     }
 
     fun addPlace(idRoute: Int, idCustomPlace: Long) {
-        mutate { uid -> api.addPlaceToRoute(idRoute, idCustomPlace, uid) }
+        mutate { uid ->
+            api.addPlaceToRoute(idRoute, idCustomPlace, uid)
+        }
     }
 
     fun removePlace(idRoute: Int, idCustomPlace: Long) {
-        mutate { uid -> api.removePlaceFromRoute(idRoute, idCustomPlace, uid) }
+        mutate { uid ->
+            api.removePlaceFromRoute(idRoute, idCustomPlace, uid)
+        }
     }
 
-    fun reorderPlaces(idRoute: Int, orderedPlaceIds: List<Long>) {
-        mutate { uid -> api.reorderRoutePlaces(idRoute, uid, orderedPlaceIds) }
+    fun reorderPlaces(
+        idRoute: Int,
+        orderedPlaceIds: List<Long>
+    ) {
+        mutate { uid ->
+            api.reorderRoutePlaces(
+                idRoute,
+                uid,
+                orderedPlaceIds
+            )
+        }
     }
 
     fun clearActionError() {
         actionError = null
     }
 
-    /** Общий шаблон: выполнить запрос, при успехе перезагрузить список, при ошибке показать сообщение */
+    /**
+     * Общий шаблон выполнения запросов.
+     * При успехе перезагружаем только маршруты.
+     */
     private fun mutate(
         onSuccess: () -> Unit = {},
         request: suspend (Long) -> Response<*>
     ) {
         val uid = userId ?: run {
-            Log.e("ROUTE_ERROR", "userId равен null! Пользователь не авторизован.")
+            Log.e(
+                "ROUTE_ERROR",
+                "userId равен null! Пользователь не авторизован."
+            )
+
             actionError = "Войдите в аккаунт"
             return
         }
+
         viewModelScope.launch {
             try {
                 val response = request(uid)
+
+                if (userId != uid) return@launch
+
                 if (response.isSuccessful) {
                     loadRoutes()
                     onSuccess()
                 } else {
                     val body = response.errorBody()?.string()
-                    Log.e("ROUTE_ERROR", "HTTP ${response.code()} | Body: $body")
+
+                    Log.e(
+                        "ROUTE_ERROR",
+                        "HTTP ${response.code()} | Body: $body"
+                    )
+
                     actionError = when (response.code()) {
                         403 -> "Это не ваш маршрут"
                         404 -> "Маршрут или место не найдено"
@@ -212,24 +312,40 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                         else -> "Ошибка сервера: ${response.code()}"
                     }
                 }
+
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("ROUTE_ERROR", "Исключение при запросе маршрута", e)
-                actionError = "Нет соединения с сервером"
+                Log.e(
+                    "ROUTE_ERROR",
+                    "Исключение при запросе маршрута",
+                    e
+                )
+
+                if (userId == uid) {
+                    actionError = "Нет соединения с сервером"
+                }
             }
         }
     }
 
+    /**
+     * Преобразуем ответ сервера в данные для интерфейса.
+     */
     private fun toRouteData(route: RouteResponse): RouteData {
-        val sorted = route.places.orEmpty().sortedBy { it.position }
+        val sorted = route.places.orEmpty()
+            .sortedBy { it.position }
+
         val chain = sorted.joinToString(" → ") {
-            placeNames[it.idCustomPlace] ?: "Место #${it.idCustomPlace}"
+            getPlaceName(it.idCustomPlace)
         }
+
         return RouteData(
             id = route.idRoute,
             title = route.name,
-            description = chain.ifEmpty { route.description.orEmpty() },
+            description = chain.ifEmpty {
+                route.description.orEmpty()
+            },
             placeIds = sorted.map { it.idCustomPlace }
         )
     }
