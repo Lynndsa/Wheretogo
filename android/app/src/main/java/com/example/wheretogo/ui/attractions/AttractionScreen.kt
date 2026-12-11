@@ -43,11 +43,7 @@ import com.example.wheretogo.ui.theme.InputFieldShape
 import com.example.wheretogo.ui.theme.LinkTextStyle
 import com.example.wheretogo.ui.theme.TextLabelStyle
 import com.example.wheretogo.ui.theme.primaryButtonColors
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.remember
-import coil.ImageLoader
 import com.example.wheretogo.ui.theme.TextStyle
-import okhttp3.OkHttpClient
 
 @Composable
 fun AttractionScreen(
@@ -161,6 +157,7 @@ fun AttractionScreen(
 
         if (fromRoute) {
             AudioGuidePlayer(
+                audioUrl = attraction.audioUrl,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 8.dp)

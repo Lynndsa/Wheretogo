@@ -68,6 +68,7 @@ detekt {
     )
 }
 dependencies {
+    implementation("androidx.media3:media3-exoplayer:1.6.1")
 
     // Compose
     implementation(platform(libs.androidx.compose.bom))

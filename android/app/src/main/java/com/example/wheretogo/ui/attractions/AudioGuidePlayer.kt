@@ -7,63 +7,111 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.PlaybackException
+import androidx.media3.exoplayer.ExoPlayer
+import com.example.wheretogo.data.remote.RetrofitClient
 import com.example.wheretogo.ui.theme.ButtonColor
+import kotlinx.coroutines.delay
+import java.net.URI
 
 @Composable
-fun AudioGuidePlayer(
-    modifier: Modifier = Modifier,
-    available: Boolean = false,
-    isPlaying: Boolean = false,
-    positionMs: Long = 0L,
-    durationMs: Long = 0L,
-    onPlayPause: () -> Unit = {},
-    onSeek: (Long) -> Unit = {}
-) {
-    val duration = durationMs.coerceAtLeast(0L)
-    val position = positionMs.coerceIn(0L, duration)
-    Column(
-        modifier = modifier.clip(RoundedCornerShape(20.dp))
-            .background(Color.White).padding(16.dp)
-    ) {
+fun AudioGuidePlayer(modifier: Modifier = Modifier, audioUrl: String? = null) {
+    val context = LocalContext.current.applicationContext
+    val url = remember(audioUrl) {
+        audioUrl?.takeIf { it.isNotBlank() }?.let {
+            runCatching { URI(RetrofitClient.BASE_URL).resolve(it) }.getOrNull()
+                ?.takeIf { it.scheme in listOf("http", "https") && it.host != null }?.toString()
+        }
+    }
+    var player by remember(url) { mutableStateOf<ExoPlayer?>(null) }
+    var playing by remember(url) { mutableStateOf(false) }
+    var loading by remember(url) { mutableStateOf(false) }
+    var error by remember(url) { mutableStateOf(false) }
+    var position by remember(url) { mutableLongStateOf(0L) }
+    var duration by remember(url) { mutableLongStateOf(0L) }
+    var seekable by remember(url) { mutableStateOf(false) }
+    var dragging by remember(url) { mutableStateOf(false) }
+    var draft by remember(url) { mutableFloatStateOf(0f) }
+    val active = player
+    DisposableEffect(active) {
+        val listener = object : Player.Listener {
+            override fun onEvents(p: Player, events: Player.Events) {
+                playing = p.playWhenReady && p.playbackState != Player.STATE_ENDED
+                loading = p.playbackState == Player.STATE_BUFFERING
+                duration = p.duration.coerceAtLeast(0L)
+                seekable = p.isCurrentMediaItemSeekable
+            }
+            override fun onPlayerError(e: PlaybackException) { error = true; loading = false; playing = false }
+        }
+        active?.addListener(listener)
+        onDispose { active?.removeListener(listener); active?.release() }
+    }
+    LaunchedEffect(active) {
+        while (active != null) {
+            position = active.currentPosition.coerceAtLeast(0L)
+            duration = active.duration.coerceAtLeast(0L)
+            seekable = active.isCurrentMediaItemSeekable
+            delay(250)
+        }
+    }
+    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Аудиогид", color = ButtonColor,
-                    fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(if (available) "История достопримечательности" else "Аудиогид пока недоступен",
-                    color = ButtonColor.copy(alpha = 0.75f), fontSize = 13.sp)
+                Text("Аудиогид", color = ButtonColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(when { url == null -> "Аудиогид пока недоступен"; error -> "Ошибка загрузки. Повторите попытку"; loading -> "Загрузка аудио…"; else -> "История достопримечательности" }, color = ButtonColor, fontSize = 13.sp)
             }
-            IconButton(onClick = onPlayPause, enabled = available,
-                modifier = Modifier.size(48.dp).background(
-                    ButtonColor.copy(alpha = if (available) 1f else 0.35f), CircleShape)) {
-                if (isPlaying) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        repeat(2) { Box(Modifier.width(4.dp).height(18.dp).background(Color.White)) }
-                    }
-                } else {
-                    Icon(Icons.Default.PlayArrow, "Воспроизвести", tint = Color.White)
+            IconButton(enabled = url != null, onClick = {
+                if (url != null) {
+                    val p = player
+                    if (p == null) {
+                        val newPlayer = ExoPlayer.Builder(context).build()
+                        newPlayer.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
+                        newPlayer.setHandleAudioBecomingNoisy(true)
+                        newPlayer.setMediaItem(MediaItem.fromUri(url))
+                        player = newPlayer
+                        loading = true
+                        playing = true
+                        newPlayer.prepare()
+                        newPlayer.play()
+                    } else if (error) {
+                        error = false; p.prepare(); p.play()
+                    } else if (p.playWhenReady && p.playbackState != Player.STATE_ENDED) p.pause()
+                    else { if (p.playbackState == Player.STATE_ENDED) p.seekTo(0); p.play() }
                 }
+            }, modifier = Modifier.size(48.dp).background(ButtonColor.copy(alpha = if (url != null) 1f else .35f), CircleShape)) {
+                if (playing) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(2) { Box(Modifier.width(4.dp).height(18.dp).background(Color.White)) }
+                } else Icon(Icons.Default.PlayArrow, "Воспроизвести", tint = Color.White)
             }
         }
-        Slider(value = if (duration > 0) position.toFloat() / duration.toFloat() else 0f,
-            onValueChange = { onSeek((it * duration.toDouble()).toLong()) },
-            enabled = available && duration > 0,
-            colors = SliderDefaults.colors(thumbColor = ButtonColor, activeTrackColor = ButtonColor,
-                inactiveTrackColor = ButtonColor.copy(alpha = 0.15f)))
+        Slider(value = if (dragging) draft else if (duration > 0) (position.toFloat()/duration).coerceIn(0f,1f) else 0f,
+            onValueChange = { dragging = true; draft = it },
+            onValueChangeFinished = { player?.seekTo((draft * duration.toDouble()).toLong()); dragging = false },
+            enabled = seekable && duration > 0,
+            colors = SliderDefaults.colors(thumbColor = ButtonColor, activeTrackColor = ButtonColor))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(audioTime(position), color = ButtonColor, fontSize = 12.sp)
+            Text(audioTime(if (dragging) (draft * duration.toDouble()).toLong() else position), color = ButtonColor, fontSize = 12.sp)
             Text(audioTime(duration), color = ButtonColor, fontSize = 12.sp)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            TextButton(enabled = seekable, onClick = { player?.let { it.seekTo((it.currentPosition - 10000).coerceAtLeast(0)) } }) { Text("−10 сек", color = ButtonColor) }
+            TextButton(enabled = seekable && duration > 0, onClick = { player?.let { it.seekTo((it.currentPosition + 10000).coerceAtMost(duration)) } }) { Text("+10 сек", color = ButtonColor) }
         }
     }
 }
-
 private fun audioTime(ms: Long): String {
     val seconds = ms / 1000
     return "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
