@@ -8,9 +8,9 @@ import retrofit2.converter.scalars.ScalarsConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
-    private const val BASE_URL = "http://172.20.10.5:8080/"
+//    private const val BASE_URL = "http://172.20.10.5:8080/"
 
-  // private const val BASE_URL = "https://wheretogo-00tp.onrender.com/"
+   private const val BASE_URL = "https://wheretogo-00tp.onrender.com/"
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         level = HttpLoggingInterceptor.Level.BODY

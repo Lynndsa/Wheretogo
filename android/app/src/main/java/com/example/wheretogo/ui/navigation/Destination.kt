@@ -1,4 +1,3 @@
-
 package com.example.wheretogo.ui.navigation
 
 sealed class Destination(val route: String) {
@@ -20,6 +19,10 @@ sealed class Destination(val route: String) {
     data object Settings : Destination(SETTINGS_ROUTE)
     data object AddRoute : Destination(ADD_ROUTE_ROUTE)
 
+    data object RouteDetails : Destination(ROUTE_DETAILS_ROUTE) {
+        fun createRoute(routeId: Int) = "route_details/$routeId"
+    }
+
     companion object {
         private const val LOGIN_ROUTE = "route_login"
         private const val REGISTRATION_ROUTE = "route_registration"
@@ -34,5 +37,6 @@ sealed class Destination(val route: String) {
         private const val READY_ROUTES_ROUTE = "route_ready_routes"
         private const val SETTINGS_ROUTE = "route_settings"
         private const val ADD_ROUTE_ROUTE = "route_add_route"
+        private const val ROUTE_DETAILS_ROUTE = "route_details/{routeId}"
     }
 }
