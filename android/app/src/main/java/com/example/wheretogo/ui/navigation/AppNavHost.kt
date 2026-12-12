@@ -34,6 +34,7 @@ import com.example.wheretogo.ui.profile.ProfileScreen
 import com.example.wheretogo.ui.routes.AddToRouteBottomSheet
 import com.example.wheretogo.ui.routes.CreateRouteScreen
 import com.example.wheretogo.ui.routes.RouteDetailScreen
+import com.example.wheretogo.ui.routes.ReadyRoutesScreen
 import com.example.wheretogo.ui.routes.RouteListScreen
 import com.example.wheretogo.ui.routes.RoutesViewModel
 import kotlinx.coroutines.launch
@@ -328,9 +329,10 @@ fun AppNavHost(
                     )
                 }
 
-                // Временная заглушка готовых маршрутов.
                 composable(route = Destination.ReadyRoutes.route) {
-                    Placeholder("Готовые маршруты")
+                    ReadyRoutesScreen(routesViewModel = routeViewModel) { placeId ->
+                        navController.navigate("route_attraction/$placeId")
+                    }
                 }
 
                 // Временная заглушка настроек.

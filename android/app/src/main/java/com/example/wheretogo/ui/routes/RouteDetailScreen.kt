@@ -39,6 +39,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import com.example.wheretogo.data.model.RouteData
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -75,16 +76,20 @@ fun RouteDetailScreen(
     routeId: Int,
     routesViewModel: RoutesViewModel,
     onBackClick: () -> Unit,
-    onPlaceClick: ((Long) -> Unit)?
+    onPlaceClick: ((Long) -> Unit)?,
+    readyRoute: RouteData? = null
 ) {
     val locale = ConfigurationCompat.getLocales(LocalConfiguration.current)[0] ?: Locale.ROOT
-    val route = routesViewModel.routes.find { it.id == routeId }
+    // Публичный маршрут может отсутствовать в личном списке даже у вошедшего пользователя.
+    val readOnly = readyRoute != null
+    val route = readyRoute ?: routesViewModel.routes.find { it.id == routeId }
     val allPlaces = routesViewModel.allPlaces
-    val actionError = routesViewModel.actionError
-    val optimizing = routesViewModel.optimizingRouteId != null
+    val actionError = if (readOnly) null else routesViewModel.actionError
+    val optimizing = !readOnly && routesViewModel.optimizingRouteId != null
 
     var showAddPlaceDialog by remember(routeId) { mutableStateOf(false) }
-    var editing by rememberSaveable(routeId) { mutableStateOf(false) }
+    var editMode by rememberSaveable(routeId, readOnly) { mutableStateOf(false) }
+    val editing = !readOnly && editMode
     var menuExpanded by remember(routeId) { mutableStateOf(false) }
     var confirmDelete by remember(routeId) { mutableStateOf(false) }
     var selectedPlaceId by remember(routeId) { mutableStateOf<Long?>(null) }
@@ -111,7 +116,7 @@ fun RouteDetailScreen(
         return
     }
 
-    // Places currently in this route
+    // Сохраняем порядок остановок, заданный автором маршрута.
     val routePlaces = route.placeIds.map { placeId ->
         placeId to routesViewModel.getPlaceName(placeId)
     }
@@ -151,8 +156,7 @@ fun RouteDetailScreen(
         "https://api.maptiler.com/maps/base-v4/style.json?key=${BuildConfig.MAPTILER_API_KEY}"
     }
 
-    // Places available to add (not yet in route)
-    val availablePlaces = allPlaces.filter { it.id !in route.placeIds }
+    val availablePlaces = if (readOnly) emptyList() else allPlaces.filter { it.id !in route.placeIds }
 
     Box(
         modifier = Modifier
@@ -174,8 +178,10 @@ fun RouteDetailScreen(
                     Text(route.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         style = RouteHeadingStyle, color = ButtonColor)
                 }
-                if (editing) {
-                    IconButton(onClick = { editing = false }, enabled = !optimizing) {
+                if (readOnly) {
+                    TextButton(onClick = onBackClick) { Text("К списку") }
+                } else if (editing) {
+                    IconButton(onClick = { editMode = false }, enabled = !optimizing) {
                         Icon(Icons.Default.Check, "Завершить редактирование", tint = ButtonColor)
                     }
                 } else {
@@ -186,7 +192,7 @@ fun RouteDetailScreen(
                         DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
                             DropdownMenuItem(text = { Text("Редактировать маршрут") },
                                 leadingIcon = { Icon(Icons.Default.Edit, null) },
-                                onClick = { menuExpanded = false; editing = true })
+                                onClick = { menuExpanded = false; editMode = true })
                             DropdownMenuItem(text = { Text("Оптимизировать маршрут") },
                                 leadingIcon = { Icon(Icons.Default.Route, null) },
                                 enabled = !optimizing && !routingLoading && complete && walkingRoute != null && coordinates.size in 3..50,
@@ -255,7 +261,7 @@ fun RouteDetailScreen(
                 }
             }
             if (optimizing) Text("Оптимизация маршрута…", color = ButtonColor, style = RouteMetaStyle)
-            routesViewModel.optimizationMessage?.let {
+            if (!readOnly) routesViewModel.optimizationMessage?.let {
                 Text(it, color = ButtonColor, style = RouteMetaStyle)
             }
             Spacer(Modifier.height(16.dp))
@@ -290,7 +296,12 @@ fun RouteDetailScreen(
                         .fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("В этом маршруте пока нет мест", color = ButtonColor, style = RouteDescriptionStyle)
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(AppDimens.RouteSpacing)) {
+                        if (readOnly && route.description.isNotBlank()) {
+                            item { Text(route.description, style = RouteDescriptionStyle) }
+                        }
+                        item { Text("В этом маршруте пока нет мест", style = RouteDescriptionStyle) }
+                    }
                 }
             } else {
                 LazyColumn(
@@ -299,6 +310,9 @@ fun RouteDetailScreen(
                         .fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (readOnly && route.description.isNotBlank()) {
+                        item { Text(route.description, style = RouteDescriptionStyle) }
+                    }
                     itemsIndexed(routePlaces, key = { _, item -> item.first }) { index, (placeId, placeName) ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -354,7 +368,7 @@ fun RouteDetailScreen(
         }
     }
 
-    if (confirmDelete) {
+    if (!readOnly && confirmDelete) {
         AlertDialog(onDismissRequest = { confirmDelete = false },
             title = { Text("Удалить маршрут?") },
             text = { Text("Маршрут будет удалён. Сами достопримечательности останутся в приложении.") },
@@ -369,7 +383,7 @@ fun RouteDetailScreen(
             confirmButton = { TextButton(onClick = { selectedPlaceId = null }) { Text("Закрыть") } })
     }
 
-    if (showAddPlaceDialog) {
+    if (!readOnly && showAddPlaceDialog) {
         AddPlaceBottomSheet(
             availablePlaces = availablePlaces,
             actionError = actionError,
