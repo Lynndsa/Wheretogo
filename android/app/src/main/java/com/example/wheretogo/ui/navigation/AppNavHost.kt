@@ -31,6 +31,7 @@ import com.example.wheretogo.ui.attractions.AttractionsListScreen
 import com.example.wheretogo.ui.attractions.AttractionsViewModel
 import com.example.wheretogo.ui.map.MapWindow
 import com.example.wheretogo.ui.profile.ProfileScreen
+import com.example.wheretogo.ui.routes.AddToRouteBottomSheet
 import com.example.wheretogo.ui.routes.CreateRouteScreen
 import com.example.wheretogo.ui.routes.RouteDetailScreen
 import com.example.wheretogo.ui.routes.RouteListScreen
@@ -39,8 +40,11 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import com.example.wheretogo.data.repository.PlacesRepository
 
+private const val ROUTE_ATTRACTION_DETAILS = "route_attraction/{placeId}"
+
 private fun getScreenTitle(route: String?): String {
     return when {
+        route == ROUTE_ATTRACTION_DETAILS -> "ДОСТОПРИМЕЧАТЕЛЬНОСТЬ"
         route == Destination.Profile.route -> "ПРОФИЛЬ"
         route == Destination.Map.route -> "КАРТА"
         route == Destination.Places.route || route == Destination.AttractionDetails.route -> "ДОСТОПРИМЕЧАТЕЛЬНОСТИ"
@@ -238,11 +242,23 @@ fun AppNavHost(
 
                     when {
                         attraction != null -> {
+                            var showRouteSheet by remember(attraction.id) { mutableStateOf(false) }
                             AttractionScreen(
                                 attraction = attraction,
                                 isFavorite = attractionsViewModel.isFavorite(attraction),
-                                onFavoriteClick = { attractionsViewModel.toggleFavorite(attraction) }
+                                onFavoriteClick = { attractionsViewModel.toggleFavorite(attraction) },
+                                onAddToRouteClick = {
+                                    routeViewModel.clearActionError()
+                                    showRouteSheet = true
+                                }
                             )
+                            if (showRouteSheet) {
+                                AddToRouteBottomSheet(
+                                    placeId = attraction.id,
+                                    viewModel = routeViewModel,
+                                    onDismiss = { showRouteSheet = false }
+                                )
+                            }
                         }
 
                         isLoading -> {
@@ -326,8 +342,35 @@ fun AppNavHost(
                         routesViewModel = routeViewModel,
                         onBackClick = {
                             navController.popBackStack()
+                        },
+                        onPlaceClick = { placeId ->
+                            navController.navigate("route_attraction/$placeId")
                         }
                     )
+                }
+
+                composable(
+                    route = ROUTE_ATTRACTION_DETAILS,
+                    arguments = listOf(navArgument("placeId") { type = NavType.LongType })
+                ) { entry ->
+                    val placeId = entry.arguments?.getLong("placeId")
+                    val attraction = routeViewModel.allPlaces.find { it.id == placeId }
+
+                    if (attraction != null) {
+                        AttractionScreen(
+                            attraction = attraction,
+                            isFavorite = attractionsViewModel.isFavorite(attraction),
+                            onFavoriteClick = { attractionsViewModel.toggleFavorite(attraction) },
+                            fromRoute = true
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Достопримечательность не найдена")
+                        }
+                    }
                 }
             }
         }

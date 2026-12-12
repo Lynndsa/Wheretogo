@@ -43,11 +43,7 @@ import com.example.wheretogo.ui.theme.InputFieldShape
 import com.example.wheretogo.ui.theme.LinkTextStyle
 import com.example.wheretogo.ui.theme.TextLabelStyle
 import com.example.wheretogo.ui.theme.primaryButtonColors
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.remember
-import coil.ImageLoader
 import com.example.wheretogo.ui.theme.TextStyle
-import okhttp3.OkHttpClient
 
 @Composable
 fun AttractionScreen(
@@ -55,28 +51,10 @@ fun AttractionScreen(
     isFavorite: Boolean = false,
     onFavoriteClick: () -> Unit = {},
     onAddToRouteClick: () -> Unit = {},
+    fromRoute: Boolean = false,
 ) {
     val uriHandler = LocalUriHandler.current
-    val context = LocalContext.current
-
-    val imageLoader = remember {
-        val okHttpClient = OkHttpClient.Builder()
-            .addInterceptor { chain ->
-                val request = chain.request().newBuilder()
-                    .header(
-                        "User-Agent",
-                        "WhereToGo/1.0 (Android; image loading)"
-                    )
-                    .build()
-
-                chain.proceed(request)
-            }
-            .build()
-
-        ImageLoader.Builder(context)
-            .okHttpClient(okHttpClient)
-            .build()
-    }
+    val imageLoader = rememberAttractionImageLoader()
 
     Column(
         modifier = Modifier
@@ -177,19 +155,29 @@ fun AttractionScreen(
             Spacer(Modifier.height(16.dp))
         }
 
-        // Кнопка закреплена внизу и не прокручивается
-        Button(
-            onClick = onAddToRouteClick,
-            colors = primaryButtonColors(),
-            shape = InputFieldShape,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppDimens.ButtonHorizontalPadding)
-                .padding(top = 12.dp, bottom = 12.dp)
-                .navigationBarsPadding()
-                .height(AppDimens.ButtonHeight)
-        ) {
-            Text(text = "Добавить в маршрут", style = ButtonTextStyle.copy(fontSize = 16.sp))
+        if (fromRoute) {
+            AudioGuidePlayer(
+                audioUrl = attraction.audioUrl,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .navigationBarsPadding()
+            )
+        } else {
+            // Кнопка закреплена внизу и не прокручивается
+            Button(
+                onClick = onAddToRouteClick,
+                colors = primaryButtonColors(),
+                shape = InputFieldShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = AppDimens.ButtonHorizontalPadding)
+                    .padding(top = 12.dp, bottom = 12.dp)
+                    .navigationBarsPadding()
+                    .height(AppDimens.ButtonHeight)
+            ) {
+                Text(text = "Добавить в маршрут", style = ButtonTextStyle.copy(fontSize = 16.sp))
+            }
         }
     }
 }

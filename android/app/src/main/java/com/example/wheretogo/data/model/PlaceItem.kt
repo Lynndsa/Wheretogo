@@ -14,5 +14,7 @@ data class PlaceItem(
     val category: String?,
     val imageUrl: String?,
     val websiteUrl: String?,
-    val wikipediaUrl: String?
+    val wikipediaUrl: String?,
+    @SerializedName(value = "audioUrl", alternate = ["audio_url"])
+    val audioUrl: String?,
 )
