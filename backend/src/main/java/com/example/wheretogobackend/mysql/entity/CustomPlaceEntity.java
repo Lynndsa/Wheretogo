@@ -39,4 +39,7 @@ public class CustomPlaceEntity {
 
     @Column(name = "wikipedia_url", length = 500)
     private String wikipediaUrl;
+
+    @Column(name = "audio_url", length = 2048)
+    private String audioUrl;
 }

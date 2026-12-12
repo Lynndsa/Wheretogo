@@ -24,6 +24,13 @@ android {
     }
 
     defaultConfig {
+        val orsApiKey = localProperties.getProperty("ORS_API_KEY") ?: ""
+
+        buildConfigField(
+            "String",
+            "ORS_API_KEY",
+            "\"$orsApiKey\""
+        )
         applicationId = "com.example.wheretogo"
         minSdk = 26
         targetSdk = 37
@@ -61,6 +68,7 @@ detekt {
     )
 }
 dependencies {
+    implementation("androidx.media3:media3-exoplayer:1.6.1")
 
     // Compose
     implementation(platform(libs.androidx.compose.bom))

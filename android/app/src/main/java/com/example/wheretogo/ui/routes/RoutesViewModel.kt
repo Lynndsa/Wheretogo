@@ -1,5 +1,8 @@
 package com.example.wheretogo.ui.routes
 
+import com.example.wheretogo.data.repository.RoutingRepository
+import com.example.wheretogo.data.repository.RoutePoint
+import com.example.wheretogo.data.repository.WalkingRoute
 import android.app.Application
 import android.util.Log
 import androidx.compose.runtime.getValue
@@ -22,6 +25,11 @@ import kotlinx.coroutines.launch
 import retrofit2.Response
 
 class RoutesViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val routingRepository = RoutingRepository()
+
+    suspend fun calculateWalkingRoute(points: List<RoutePoint>): WalkingRoute =
+        routingRepository.calculate(points)
 
     private val api = RetrofitClient.apiService
     private val appContext = application.applicationContext
@@ -263,6 +271,60 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                 uid,
                 orderedPlaceIds
             )
+        }
+    }
+
+    var optimizingRouteId by mutableStateOf<Int?>(null)
+        private set
+    var optimizationMessage by mutableStateOf<String?>(null)
+        private set
+
+    fun optimizeRoute(idRoute: Int) {
+        if (optimizingRouteId != null) return
+        val uid = userId ?: return
+        val ids = routes.find { it.id == idRoute }?.placeIds?.toList() ?: return
+        if (ids.size !in 3..50) return
+        optimizingRouteId = idRoute
+        optimizationMessage = null
+        actionError = null
+        viewModelScope.launch {
+            try {
+                val points = ids.map { id ->
+                    val place = allPlaces.find { it.id == id } ?: error("Место не загружено")
+                    val lat = place.latitude ?: error("Нет широты места")
+                    val lon = place.longitude ?: error("Нет долготы места")
+                    require(lat in -90.0..90.0 && lon in -180.0..180.0)
+                    RoutePoint(lon, lat)
+                }
+                val order = routingRepository.optimize(points).map { ids[it] }
+                check(userId == uid && routes.find { it.id == idRoute }?.placeIds == ids) { "Маршрут изменился, повторите оптимизацию" }
+                if (order == ids) {
+                    optimizationMessage = "Более короткий порядок не найден"
+                    return@launch
+                }
+                // Verify the actual Directions distance before saving.
+                val before = routingRepository.calculate(points)
+                val after = routingRepository.calculate(order.map { points[ids.indexOf(it)] })
+                if (after.distanceMeters >= before.distanceMeters) {
+                    optimizationMessage = "Более короткий маршрут не найден"
+                    return@launch
+                }
+                check(userId == uid && routes.find { it.id == idRoute }?.placeIds == ids)
+                val response = api.reorderRoutePlaces(idRoute, uid, order)
+                if (!response.isSuccessful) error("Ошибка сохранения: HTTP ${response.code()}")
+                val updated = response.body() ?: error("Сервер не вернул маршрут")
+                if (userId == uid) {
+                    routes = routes.map { if (it.id == idRoute) toRouteData(updated) else it }
+                    optimizationMessage = "Маршрут оптимизирован"
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("ORS_ERROR", "Ошибка оптимизации", e)
+                optimizationMessage = "Не удалось оптимизировать маршрут"
+            } finally {
+                optimizingRouteId = null
+            }
         }
     }
 
