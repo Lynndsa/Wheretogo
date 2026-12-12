@@ -61,7 +61,10 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.LineString
 import org.maplibre.android.style.layers.LineLayer
-import org.maplibre.android.style.layers.PropertyFactory.*
+import org.maplibre.android.style.layers.PropertyFactory.lineColor
+import org.maplibre.android.style.layers.PropertyFactory.lineWidth
+import org.maplibre.android.style.layers.PropertyFactory.lineCap
+import org.maplibre.android.style.layers.PropertyFactory.lineJoin
 import org.maplibre.android.geometry.LatLngBounds
 import com.example.wheretogo.data.repository.RoutePoint
 import kotlin.math.asin
@@ -111,6 +114,17 @@ private const val CLUSTER_ANIMATION_DURATION_MS = 400
 
 // Расчёт расстояния.
 private const val EARTH_RADIUS_METERS = 6_371_000.0
+private const val MIN_LATITUDE = -90.0
+private const val MAX_LATITUDE = 90.0
+private const val MIN_LONGITUDE = -180.0
+private const val MAX_LONGITUDE = 180.0
+private const val ROUTE_SINGLE_POINT_ZOOM = 15.0
+private const val ROUTE_CAMERA_PADDING = 48
+private const val ROUTE_OUTLINE_WIDTH = 8f
+private const val ROUTE_LINE_WIDTH = 5f
+private const val ROUTE_MARKER_RADIUS = 13f
+private const val ROUTE_LABEL_SIZE = 13f
+private const val MIN_ROUTE_LINE_POINTS = 2
 
 /**
  * Компонент карты на основе MapLibre.
@@ -118,6 +132,7 @@ private const val EARTH_RADIUS_METERS = 6_371_000.0
  * Компонент не загружает данные с сервера и не запрашивает разрешения.
  * Данные и события передаются через параметры и callback-функции.
  */
+@Suppress("LongParameterList")
 @Composable
 fun MapLibreView(
     modifier: Modifier = Modifier,
@@ -140,8 +155,6 @@ fun MapLibreView(
         return
     }
 
-    val context = LocalContext.current
-
     val currentOnPlaceClick by rememberUpdatedState(onPlaceClick)
     val currentOnMapClick by rememberUpdatedState(onMapClick)
     val currentOnCameraCenterChanged by rememberUpdatedState(onCameraCenterChanged)
@@ -151,41 +164,11 @@ fun MapLibreView(
     }
     val currentDisplayedPlaces by rememberUpdatedState(displayedPlaces)
 
-    remember {
-        MapLibre.getInstance(context).also {
-            MapLibre.setConnected(true)
-        }
-    }
-
-    var map by remember {
-        mutableStateOf<MapLibreMap?>(null)
-    }
-    var styleReady by remember {
-        mutableStateOf(false)
-    }
-
-    val mapView = remember {
-        createMapView(
-            context = context,
-            styleUrl = styleUrl,
-            routeMode = routeMode,
-            initialCenter = initialCenter,
-            initialZoom = initialZoom,
-            onMapReady = { readyMap ->
-                map = readyMap
-            },
-            onStyleReady = {
-                styleReady = true
-            }
-        )
-    }
-
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    MapLifecycleEffect(
-        lifecycleOwner = lifecycleOwner,
-        mapView = mapView
-    )
+    val state = rememberMapState(MapSettings(styleUrl, initialCenter, initialZoom, routeMode))
+    val map = state.map
+    val styleReady = state.styleReady
+    val mapView = state.view
+    MapLifecycleEffect(LocalLifecycleOwner.current, mapView)
 
     LaunchedEffect(places, styleReady, map, routeMode) {
         if (styleReady) {
@@ -197,73 +180,146 @@ fun MapLibreView(
         }
     }
 
-    LaunchedEffect(routeLine, styleReady, map, routeMode) {
-        if (routeMode && styleReady) {
-            val features = if (routeLine.size >= 2) listOf(Feature.fromGeometry(
-                LineString.fromLngLats(routeLine.map { Point.fromLngLat(it.longitude, it.latitude) })
-            )) else emptyList()
-            map?.style?.getSourceAs<GeoJsonSource>("walking-source")
-                ?.setGeoJson(FeatureCollection.fromFeatures(features))
-        }
-    }
+    RouteEffects(mapView, map, styleReady, RouteData(places, routeLine, routeMode))
 
-    LaunchedEffect(places, routeLine, styleReady, map, routeMode) {
-        val currentMap = map ?: return@LaunchedEffect
-        if (!routeMode || !styleReady) return@LaunchedEffect
-        val points = (places.mapNotNull { p ->
-            val lat = p.latitude ?: return@mapNotNull null
-            val lon = p.longitude ?: return@mapNotNull null
-            if (lat in -90.0..90.0 && lon in -180.0..180.0) LatLng(lat, lon) else null
-        } + routeLine.map { LatLng(it.latitude, it.longitude) }).distinct()
-        if (points.isEmpty()) return@LaunchedEffect
-        // Дожидаемся размеров AndroidView перед масштабированием.
-        mapView.post {
-            if (mapView.width > 0 && mapView.height > 0) {
-                if (points.size == 1) currentMap.moveCamera(CameraUpdateFactory.newLatLngZoom(points.first(), 15.0))
-                else currentMap.moveCamera(CameraUpdateFactory.newLatLngBounds(
-                    LatLngBounds.Builder().includes(points).build(), 48))
-            }
-        }
-    }
-
-    LaunchedEffect(styleReady, map) {
-        val currentMap = map ?: return@LaunchedEffect
-        if (!styleReady) return@LaunchedEffect
-
-        registerMapClickListener(
-            map = currentMap,
-            displayedPlaces = { currentDisplayedPlaces },
-            onPlaceClick = { currentOnPlaceClick(it) },
-            onMapClick = { currentOnMapClick() }
+    MapListenerEffects(
+        map, styleReady, { currentDisplayedPlaces },
+        MapCallbacks(
+            { currentOnPlaceClick(it) },
+            { currentOnMapClick() },
+            { center, radius -> currentOnCameraCenterChanged(center, radius) }
         )
-    }
-
-    LaunchedEffect(styleReady, map) {
-        val currentMap = map ?: return@LaunchedEffect
-        if (!styleReady) return@LaunchedEffect
-
-        registerCameraIdleListener(
-            map = currentMap,
-            onCameraCenterChanged = {
-                currentOnCameraCenterChanged(it.first, it.second)
-            }
-        )
-    }
-
-    LaunchedEffect(isLocationGranted, styleReady, map) {
-        val currentMap = map ?: return@LaunchedEffect
-        if (!styleReady || !isLocationGranted) return@LaunchedEffect
-
-        enableLocationComponent(
-            map = currentMap,
-            context = context
-        )
-    }
+    )
+    LocationEffect(map, styleReady, isLocationGranted)
 
     AndroidView(
         factory = { mapView },
         modifier = modifier.fillMaxSize()
     )
+}
+
+private data class MapSettings(
+    val styleUrl: String,
+    val initialCenter: LatLng,
+    val initialZoom: Double,
+    val routeMode: Boolean
+)
+
+private class MapState(val view: MapView, val readiness: MapReadiness) {
+    val map get() = readiness.map
+    val styleReady get() = readiness.styleReady
+}
+
+private class MapReadiness {
+    var map by mutableStateOf<MapLibreMap?>(null)
+    var styleReady by mutableStateOf(false)
+}
+
+@Composable
+private fun rememberMapState(settings: MapSettings): MapState {
+    val context = LocalContext.current
+    return remember {
+        MapLibre.getInstance(context)
+        MapLibre.setConnected(true)
+        val readiness = MapReadiness()
+        val view = createMapView(
+            context, settings,
+            onMapReady = { readiness.map = it },
+            onStyleReady = { readiness.styleReady = true }
+        )
+        MapState(view, readiness)
+    }
+}
+
+private data class RouteData(
+    val places: List<PlaceItem>,
+    val line: List<RoutePoint>,
+    val enabled: Boolean
+)
+
+private data class MapCallbacks(
+    val onPlaceClick: (PlaceItem) -> Unit,
+    val onMapClick: () -> Unit,
+    val onCameraCenterChanged: (LatLng, Int) -> Unit
+)
+
+@Composable
+private fun RouteEffects(mapView: MapView, map: MapLibreMap?, styleReady: Boolean, route: RouteData) {
+    LaunchedEffect(route.line, styleReady, map, route.enabled) {
+        if (route.enabled && styleReady) updateRouteLine(map, route.line)
+    }
+    LaunchedEffect(route.places, route.line, styleReady, map, route.enabled) {
+        if (map != null && route.enabled && styleReady) {
+            fitRouteCamera(mapView, map, route)
+        }
+    }
+}
+
+private fun updateRouteLine(map: MapLibreMap?, routeLine: List<RoutePoint>) {
+    val features = if (routeLine.size >= MIN_ROUTE_LINE_POINTS) {
+        listOf(Feature.fromGeometry(LineString.fromLngLats(
+            routeLine.map { Point.fromLngLat(it.longitude, it.latitude) }
+        )))
+    } else emptyList()
+    map?.style?.getSourceAs<GeoJsonSource>("walking-source")
+        ?.setGeoJson(FeatureCollection.fromFeatures(features))
+}
+
+private fun hasValidCoordinates(place: PlaceItem): Boolean {
+    val lat = place.latitude
+    val lon = place.longitude
+
+    return lat != null && lon != null &&
+            lat in MIN_LATITUDE..MAX_LATITUDE &&
+            lon in MIN_LONGITUDE..MAX_LONGITUDE
+}
+
+private fun fitRouteCamera(mapView: MapView, map: MapLibreMap, route: RouteData) {
+    val points = (route.places.filter(::hasValidCoordinates).map {
+        LatLng(it.latitude!!, it.longitude!!)
+    } + route.line.map { LatLng(it.latitude, it.longitude) }).distinct()
+    if (points.isEmpty()) return
+    mapView.post {
+        if (mapView.width > 0 && mapView.height > 0) {
+            val update = if (points.size == 1) {
+                CameraUpdateFactory.newLatLngZoom(points.first(), ROUTE_SINGLE_POINT_ZOOM)
+            } else {
+                CameraUpdateFactory.newLatLngBounds(
+                    LatLngBounds.Builder().includes(points).build(), ROUTE_CAMERA_PADDING
+                )
+            }
+            map.moveCamera(update)
+        }
+    }
+}
+
+@Composable
+private fun MapListenerEffects(
+    map: MapLibreMap?, styleReady: Boolean,
+    displayedPlaces: () -> List<PlaceItem>, callbacks: MapCallbacks
+) {
+    LaunchedEffect(styleReady, map) {
+        val currentMap = map ?: return@LaunchedEffect
+        if (!styleReady) return@LaunchedEffect
+        registerMapClickListener(currentMap, displayedPlaces, callbacks.onPlaceClick, callbacks.onMapClick)
+    }
+    LaunchedEffect(styleReady, map) {
+        val currentMap = map ?: return@LaunchedEffect
+        if (!styleReady) return@LaunchedEffect
+        registerCameraIdleListener(currentMap) {
+            callbacks.onCameraCenterChanged(it.first, it.second)
+        }
+    }
+}
+
+@Composable
+private fun LocationEffect(map: MapLibreMap?, styleReady: Boolean, isLocationGranted: Boolean) {
+    val context = LocalContext.current
+    LaunchedEffect(isLocationGranted, styleReady, map) {
+        val currentMap = map ?: return@LaunchedEffect
+        if (!styleReady || !isLocationGranted) return@LaunchedEffect
+        enableLocationComponent(currentMap, context)
+    }
 }
 
 @Composable
@@ -280,10 +336,7 @@ private fun MapPreview(modifier: Modifier) {
 
 private fun createMapView(
     context: android.content.Context,
-    styleUrl: String,
-    initialCenter: LatLng,
-    initialZoom: Double,
-    routeMode: Boolean,
+    settings: MapSettings,
     onMapReady: (MapLibreMap) -> Unit,
     onStyleReady: () -> Unit
 ): MapView {
@@ -294,12 +347,12 @@ private fun createMapView(
             onMapReady(map)
 
             map.cameraPosition = CameraPosition.Builder()
-                .target(initialCenter)
-                .zoom(initialZoom)
+                .target(settings.initialCenter)
+                .zoom(settings.initialZoom)
                 .build()
 
-            map.setStyle(styleUrl) { style ->
-                configureMapStyle(style, routeMode)
+            map.setStyle(settings.styleUrl) { style ->
+                configureMapStyle(style, settings.routeMode)
                 onStyleReady()
             }
         }
@@ -313,14 +366,17 @@ private fun configureMapStyle(
     if (routeMode) {
         style.addSource(GeoJsonSource("walking-source"))
         style.addLayer(LineLayer("walking-outline", "walking-source").withProperties(
-            lineColor("#FFFFFF"), lineWidth(8f), lineCap("round"), lineJoin("round")))
+            lineColor("#FFFFFF"), lineWidth(ROUTE_OUTLINE_WIDTH),
+            lineCap("round"), lineJoin("round")))
         style.addLayer(LineLayer("walking-line", "walking-source").withProperties(
-            lineColor("#315D46"), lineWidth(5f), lineCap("round"), lineJoin("round")))
+            lineColor("#315D46"), lineWidth(ROUTE_LINE_WIDTH),
+            lineCap("round"), lineJoin("round")))
         style.addSource(GeoJsonSource(PLACES_SOURCE))
         style.addLayer(CircleLayer(PLACES_LAYER, PLACES_SOURCE).withProperties(
-            circleRadius(13f), circleColor("#315D46"), circleStrokeColor("#FFFFFF"), circleStrokeWidth(2f)))
+            circleRadius(ROUTE_MARKER_RADIUS), circleColor("#315D46"),
+            circleStrokeColor("#FFFFFF"), circleStrokeWidth(PLACE_STROKE_WIDTH)))
         style.addLayer(SymbolLayer(LABELS_LAYER, PLACES_SOURCE).withProperties(
-            textField(Expression.get("number")), textSize(13f), textColor("#FFFFFF"),
+            textField(Expression.get("number")), textSize(ROUTE_LABEL_SIZE), textColor("#FFFFFF"),
             textAllowOverlap(true), textIgnorePlacement(true)))
         return
     }
@@ -461,7 +517,11 @@ private fun updatePlaces(
     places: List<PlaceItem>,
     routeMode: Boolean = false
 ): List<PlaceItem> {
-    val uniquePlaces = if (routeMode) places.filter { it.latitude?.let { v -> v in -90.0..90.0 } == true && it.longitude?.let { v -> v in -180.0..180.0 } == true } else removeDuplicatePlaces(places)
+    val uniquePlaces = if (routeMode) {
+        places.filter(::hasValidCoordinates)
+    } else {
+        removeDuplicatePlaces(places)
+    }
 
     val features = uniquePlaces.mapIndexed { index, place ->
         Feature.fromGeometry(
