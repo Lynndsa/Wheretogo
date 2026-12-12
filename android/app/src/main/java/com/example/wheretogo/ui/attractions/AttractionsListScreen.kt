@@ -12,8 +12,6 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,7 +29,8 @@ import coil.compose.SubcomposeAsyncImage
 import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.ui.theme.BackgroundColor
 import com.example.wheretogo.ui.theme.ButtonColor
-import okhttp3.OkHttpClient
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 
 @Composable
 fun AttractionsListScreen(
@@ -42,7 +41,9 @@ fun AttractionsListScreen(
     val imageLoader = rememberAttractionImageLoader()
 
     val searchQuery = attractionsViewModel.searchQuery
-
+    val displayedPlaces = attractionsViewModel.displayedPlaces
+    val isLoading by attractionsViewModel.isLoading.collectAsState()
+    val errorMessage by attractionsViewModel.errorMessage.collectAsState()
 
     // Фильтрация мест по поиску и по избранному
     val filteredPlaces = remember(displayedPlaces, searchQuery, onlyFavorites, attractionsViewModel.favoriteIds) {
@@ -86,7 +87,7 @@ fun AttractionsListScreen(
                 }
             }
 
-            displayedPlaces.isEmpty() -> {
+            errorMessage != null && displayedPlaces.isEmpty() -> {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
