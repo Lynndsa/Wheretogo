@@ -3,7 +3,6 @@ package com.example.wheretogo.ui.attractions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.*
@@ -11,22 +10,20 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.example.wheretogo.data.remote.RetrofitClient
-import com.example.wheretogo.ui.theme.ButtonColor
-import kotlinx.coroutines.delay
+import com.example.wheretogo.ui.theme.*
 import java.net.URI
+import kotlinx.coroutines.delay
 
+/** При смене записи освобождаем старый плеер и сбрасываем позицию. */
 @Composable
 fun AudioGuidePlayer(modifier: Modifier = Modifier, audioUrl: String? = null) {
     val context = LocalContext.current.applicationContext
@@ -67,11 +64,11 @@ fun AudioGuidePlayer(modifier: Modifier = Modifier, audioUrl: String? = null) {
             delay(250)
         }
     }
-    Column(modifier.clip(RoundedCornerShape(20.dp)).background(Color.White).padding(16.dp)) {
+    Column(modifier.clip(AppShapes.Card).background(SurfaceColor).padding(16.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Аудиогид", color = ButtonColor, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text(when { url == null -> "Аудиогид пока недоступен"; error -> "Ошибка загрузки. Повторите попытку"; loading -> "Загрузка аудио…"; else -> "История достопримечательности" }, color = ButtonColor, fontSize = 13.sp)
+                Text("Аудиогид", color = ButtonColor, style = AudioTitleStyle)
+                Text(when { url == null -> "Аудиогид пока недоступен"; error -> "Ошибка загрузки. Повторите попытку"; loading -> "Загрузка аудио…"; else -> "История достопримечательности" }, color = ButtonColor, style = RouteMetaStyle)
             }
             IconButton(enabled = url != null, onClick = {
                 if (url != null) {
@@ -93,8 +90,8 @@ fun AudioGuidePlayer(modifier: Modifier = Modifier, audioUrl: String? = null) {
                 }
             }, modifier = Modifier.size(48.dp).background(ButtonColor.copy(alpha = if (url != null) 1f else .35f), CircleShape)) {
                 if (playing) Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    repeat(2) { Box(Modifier.width(4.dp).height(18.dp).background(Color.White)) }
-                } else Icon(Icons.Default.PlayArrow, "Воспроизвести", tint = Color.White)
+                    repeat(2) { Box(Modifier.width(4.dp).height(18.dp).background(SurfaceColor)) }
+                } else Icon(Icons.Default.PlayArrow, "Воспроизвести", tint = SurfaceColor)
             }
         }
         Slider(value = if (dragging) draft else if (duration > 0) (position.toFloat()/duration).coerceIn(0f,1f) else 0f,
@@ -103,8 +100,8 @@ fun AudioGuidePlayer(modifier: Modifier = Modifier, audioUrl: String? = null) {
             enabled = seekable && duration > 0,
             colors = SliderDefaults.colors(thumbColor = ButtonColor, activeTrackColor = ButtonColor))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(audioTime(if (dragging) (draft * duration.toDouble()).toLong() else position), color = ButtonColor, fontSize = 12.sp)
-            Text(audioTime(duration), color = ButtonColor, fontSize = 12.sp)
+            Text(audioTime(if (dragging) (draft * duration.toDouble()).toLong() else position), color = ButtonColor, style = RouteCaptionStyle)
+            Text(audioTime(duration), color = ButtonColor, style = RouteCaptionStyle)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             TextButton(enabled = seekable, onClick = { player?.let { it.seekTo((it.currentPosition - 10000).coerceAtLeast(0)) } }) { Text("−10 сек", color = ButtonColor) }

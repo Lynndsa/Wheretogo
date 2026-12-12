@@ -7,6 +7,7 @@ import androidx.compose.ui.platform.LocalContext
 import coil.ImageLoader
 import okhttp3.OkHttpClient
 
+/** Один загрузчик позволяет карточкам повторно использовать кеш изображений. */
 private object AttractionImages {
     private var loader: ImageLoader? = null
     @Synchronized fun get(context: Context): ImageLoader = loader ?: ImageLoader.Builder(context.applicationContext)

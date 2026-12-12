@@ -4,6 +4,7 @@ import retrofit2.http.Body
 import retrofit2.http.Header
 import retrofit2.http.POST
 
+/** Каждая точка передаётся парой координат в порядке долгота, широта. */
 data class RoutingRequest(val coordinates: List<List<Double>>)
 data class RoutingResponse(val features: List<RoutingFeature>)
 data class RoutingFeature(val geometry: RoutingGeometry, val properties: RoutingProperties)

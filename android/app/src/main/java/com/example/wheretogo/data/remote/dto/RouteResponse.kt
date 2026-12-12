@@ -1,5 +1,6 @@
 package com.example.wheretogo.data.remote.dto
 
+/** Серверная модель маршрута до подстановки названий мест из каталога. */
 data class RouteResponse(
     val idRoute: Int,
     val name: String,

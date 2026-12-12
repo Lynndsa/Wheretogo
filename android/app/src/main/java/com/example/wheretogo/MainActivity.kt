@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -22,34 +24,31 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.example.wheretogo.ui.theme.AppDimens
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.rememberNavController
 import com.example.wheretogo.ui.navigation.AppNavHost
-import com.example.wheretogo.ui.theme.ButtonColor
+import com.example.wheretogo.ui.theme.AppDimens
+import com.example.wheretogo.ui.theme.AppShapes
 import com.example.wheretogo.ui.theme.ButtonTextStyle
 import com.example.wheretogo.ui.theme.LinkTextStyle
+import com.example.wheretogo.ui.theme.WelcomeCaptionStyle
+import com.example.wheretogo.ui.theme.WhereToGoTheme
 import com.example.wheretogo.ui.theme.primaryButtonColors
-
-
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                Box(
-                    modifier = Modifier.padding(innerPadding)
-                ) {
-                    val navController = rememberNavController()
-                    AppNavHost(navController = navController)
+            WhereToGoTheme {
+                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    Box(
+                        modifier = Modifier.padding(innerPadding)
+                    ) {
+                        val navController = rememberNavController()
+                        AppNavHost(navController = navController)
+                    }
                 }
             }
         }
@@ -64,16 +63,16 @@ fun Greeting(onLoginClick: () -> Unit, onGuestClick: () -> Unit) {
         // 1. Фоновое изображение на весь экран
         Image(
             modifier = Modifier.fillMaxSize(),
-            contentDescription = "Фон главного экрана",
+            contentDescription = null,
             painter = painterResource(id = R.drawable.main_activity),
             contentScale = ContentScale.Crop
         )
 
-        // 2. Основной контент
+        // Прокрутка сохраняет доступ к кнопкам при увеличенном шрифте и в альбомной ориентации.
         Column(
-
             modifier = Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .padding(
                     top = AppDimens.ScreenPaddingTop,
                     start = AppDimens.ScreenPaddingHorizontal,
@@ -82,23 +81,18 @@ fun Greeting(onLoginClick: () -> Unit, onGuestClick: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Image(
-                modifier = Modifier.size(350.dp),
+                modifier = Modifier.size(AppDimens.WelcomeLogoSize),
                 contentDescription = "Лого WhereToGo",
                 painter = painterResource(id = R.drawable.logo)
             )
 
             Text(
                 text = "Экскурсии, достопримечательности и просто интересные места",
-                color = ButtonColor,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                fontStyle = FontStyle.Italic,
-                textAlign = TextAlign.Center,
+                style = WelcomeCaptionStyle,
                 modifier = Modifier.fillMaxWidth()
             )
 
-
-            Spacer(modifier = Modifier.height(230.dp))
+            Spacer(modifier = Modifier.height(AppDimens.WelcomeSpacing))
 
             Button(
                 onClick = { onLoginClick() },
@@ -106,6 +100,7 @@ fun Greeting(onLoginClick: () -> Unit, onGuestClick: () -> Unit) {
                     .padding(horizontal = AppDimens.ButtonHorizontalPadding)
                     .fillMaxWidth()
                     .height(AppDimens.ButtonHeight),
+                shape = AppShapes.Button,
                 colors = primaryButtonColors()
             ) {
                 Text(
@@ -128,7 +123,7 @@ fun Greeting(onLoginClick: () -> Unit, onGuestClick: () -> Unit) {
                     )
             )
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(AppDimens.WelcomeSpacing))
         }
     }
 }

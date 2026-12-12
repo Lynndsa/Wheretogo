@@ -40,24 +40,27 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
 import com.example.wheretogo.data.repository.PlacesRepository
 
+// Шаблон маршрута карточки места, открытой из пользовательского маршрута.
 private const val ROUTE_ATTRACTION_DETAILS = "route_attraction/{placeId}"
 
+// Определяем заголовок верхней панели по текущему маршруту.
 private fun getScreenTitle(route: String?): String {
     return when {
-        route == ROUTE_ATTRACTION_DETAILS -> "ДОСТОПРИМЕЧАТЕЛЬНОСТЬ"
-        route == Destination.Profile.route -> "ПРОФИЛЬ"
-        route == Destination.Map.route -> "КАРТА"
-        route == Destination.Places.route || route == Destination.AttractionDetails.route -> "ДОСТОПРИМЕЧАТЕЛЬНОСТИ"
-        route == Destination.Wishlist.route -> "ИЗБРАННОЕ"
-        route == Destination.MyRoutes.route -> "МОИ МАРШРУТЫ"
-        route == Destination.ReadyRoutes.route -> "ГОТОВЫЕ МАРШРУТЫ"
-        route == Destination.Settings.route -> "НАСТРОЙКИ"
-        route == Destination.AddRoute.route -> "ДОБАВИТЬ МАРШРУТ"
-        route?.startsWith("route_details/") == true -> "МАРШРУТ"
+        route == ROUTE_ATTRACTION_DETAILS -> "Достопримечательность"
+        route == Destination.Profile.route -> "Профиль"
+        route == Destination.Map.route -> "Карта"
+        route == Destination.Places.route || route == Destination.AttractionDetails.route -> "Достопримечательности"
+        route == Destination.Wishlist.route -> "Избранное"
+        route == Destination.MyRoutes.route -> "Мои маршруты"
+        route == Destination.ReadyRoutes.route -> "Готовые маршруты"
+        route == Destination.Settings.route -> "Настройки"
+        route == Destination.AddRoute.route -> "Добавить маршрут"
+        route?.startsWith("route_details/") == true -> "Маршрут"
         else -> ""
     }
 }
 
+// Главный контейнер навигации приложения.
 @Composable
 fun AppNavHost(
     navController: NavHostController
@@ -65,6 +68,7 @@ fun AppNavHost(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    // Общие ViewModel используются несколькими экранами.
     val attractionsViewModel: AttractionsViewModel = viewModel()
     val routeViewModel: RoutesViewModel = viewModel()
 
@@ -73,25 +77,30 @@ fun AppNavHost(
         PlacesRepository.loadPlaces()
     }
 
+    // Состояние видимости бокового меню.
     var menuOpen by remember {
         mutableStateOf(false)
     }
 
 
+    // Следим за текущим экраном для заголовка и выделения пункта меню.
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     val screenTitle = getScreenTitle(currentRoute)
 
+    // На экранах входа и регистрации меню не отображается.
     val showMenuButton = currentRoute != null && currentRoute !in listOf(
         Destination.Main.route,
         Destination.Login.route,
         Destination.Registration.route
     )
 
+    // Получаем состояние сохранённой пользовательской сессии.
     val isLoggedIn by SessionManager
         .isLoggedIn(context)
         .collectAsState(initial = null)
 
+    // Пока состояние сессии неизвестно, показываем индикатор загрузки.
     if (isLoggedIn == null) {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -102,6 +111,7 @@ fun AppNavHost(
         return
     }
 
+    // Начальный экран зависит от наличия сохранённой сессии.
     val startDestination = if (isLoggedIn == true) {
         Destination.Map.route
     } else {
@@ -123,11 +133,13 @@ fun AppNavHost(
                 )
             }
 
+            // Граф навигации: связываем маршруты с экранами.
             NavHost(
                 navController = navController,
                 startDestination = startDestination,
                 modifier = Modifier.weight(1f)
             ) {
+                // Стартовый экран приложения.
                 composable(route = Destination.Main.route) {
                     Greeting(
                         onLoginClick = {
@@ -139,6 +151,7 @@ fun AppNavHost(
                     )
                 }
 
+                // Регистрация и сохранение сессии после успеха.
                 composable(route = Destination.Registration.route) {
                     RegistrationWindow(
                         onLoginClick = {
@@ -159,6 +172,7 @@ fun AppNavHost(
                     )
                 }
 
+                // Авторизация и переход на карту.
                 composable(route = Destination.Login.route) {
                     LoginWindow(
                         onRedistrationClick = {
@@ -179,6 +193,7 @@ fun AppNavHost(
                     )
                 }
 
+                // Профиль пользователя и выход из аккаунта.
                 composable(route = Destination.Profile.route) {
                     ProfileScreen(
                         onLogout = {
@@ -200,6 +215,7 @@ fun AppNavHost(
                     )
                 }
 
+                // Карта: выбор места открывает его карточку.
                 composable(route = Destination.Map.route) {
                     MapWindow(
                         onPlaceClick = { place ->
@@ -217,6 +233,7 @@ fun AppNavHost(
                     )
                 }
 
+                // Список всех достопримечательностей.
                 composable(route = Destination.Places.route) {
                     AttractionsListScreen(
                         attractionsViewModel = attractionsViewModel,
@@ -236,6 +253,7 @@ fun AppNavHost(
                     )
                 }
 
+                // Карточка выбранного места и добавление в маршрут.
                 composable(route = Destination.AttractionDetails.route) {
                     val attraction = attractionsViewModel.selectedAttraction
                     val isLoading by attractionsViewModel.isLoading.collectAsState()
@@ -300,26 +318,27 @@ fun AppNavHost(
                         onlyFavorites = true
                     )
                 }
+                // Список пользовательских маршрутов.
                 composable(route = Destination.MyRoutes.route) {
                     RouteListScreen(
                         viewModel = routeViewModel,
                         onRouteClick = { route ->
                             navController.navigate(Destination.RouteDetails.createRoute(route.id))
-                        },
-                        onAddRouteClick = {
-                            navController.navigate(Destination.AddRoute.route)
                         }
                     )
                 }
 
+                // Временная заглушка готовых маршрутов.
                 composable(route = Destination.ReadyRoutes.route) {
                     Placeholder("Готовые маршруты")
                 }
 
+                // Временная заглушка настроек.
                 composable(route = Destination.Settings.route) {
                     Placeholder("Настройки")
                 }
 
+                // Создание маршрута с возвратом на предыдущий экран.
                 composable(route = Destination.AddRoute.route) {
                     CreateRouteScreen(
                         routesViewModel = routeViewModel,
@@ -333,6 +352,7 @@ fun AppNavHost(
                 }
 
                 composable(
+                    // Маршрут принимает идентификатор для открытия деталей.
                     route = Destination.RouteDetails.route,
                     arguments = listOf(navArgument("routeId") { type = NavType.IntType })
                 ) { backStackEntry ->
@@ -350,6 +370,7 @@ fun AppNavHost(
                 }
 
                 composable(
+                    // Карточка места из маршрута принимает идентификатор места.
                     route = ROUTE_ATTRACTION_DETAILS,
                     arguments = listOf(navArgument("placeId") { type = NavType.LongType })
                 ) { entry ->
@@ -375,23 +396,28 @@ fun AppNavHost(
             }
         }
 
+        // Меню рисуется поверх графа навигации и получает текущий маршрут.
         SideMenu(
             visible = menuOpen,
+            currentRoute = currentRoute,
             onDismiss = {
                 menuOpen = false
             },
             onItemClick = { route ->
                 menuOpen = false
 
-                navController.navigate(route) {
-                    popUpTo(Destination.Map.route)
-                    launchSingleTop = true
+                if (route != currentRoute) {
+                    navController.navigate(route) {
+                        popUpTo(Destination.Map.route)
+                        launchSingleTop = true
+                    }
                 }
             }
         )
     }
 }
 
+// Временный экран для ещё не реализованных разделов.
 @Composable
 private fun Placeholder(title: String) {
     Box(

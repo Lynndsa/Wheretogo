@@ -1,27 +1,28 @@
 package com.example.wheretogo.ui.profile
 
-
-import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,40 +31,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
-import com.example.wheretogo.ui.theme.AppDimens
-import com.example.wheretogo.ui.theme.BackgroundColor
-import com.example.wheretogo.ui.theme.ButtonColor
-import com.example.wheretogo.ui.theme.ButtonTextStyle
-import com.example.wheretogo.ui.theme.InputFieldShape
-import com.example.wheretogo.ui.theme.LinkTextStyle
-import com.example.wheretogo.ui.theme.TextLabelStyle
-import com.example.wheretogo.ui.theme.customTextFieldColors
-import com.example.wheretogo.ui.theme.primaryButtonColors
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.compose.runtime.LaunchedEffect
 import com.example.wheretogo.R
 import com.example.wheretogo.data.remote.dto.ProfileUpdateRequest
-
+import com.example.wheretogo.ui.theme.*
 
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit = {},
     viewModel: ProfileViewModel = viewModel()
-){
+) {
     val context = LocalContext.current
-
-    LaunchedEffect(Unit) {
-        viewModel.loadProfile(context)
-    }
-
+    // Загружаем профиль при открытии экрана.
+    LaunchedEffect(Unit) { viewModel.loadProfile(context) }
     val profile = viewModel.profile
     val isLoading = viewModel.isLoading
     val error = viewModel.error
-
     var login by remember { mutableStateOf("") }
     var firstName by remember { mutableStateOf("") }
     var lastName by remember { mutableStateOf("") }
@@ -71,7 +57,9 @@ fun ProfileScreen(
     var phone by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var saveMessage by remember { mutableStateOf("") }
+    var confirmLogout by remember { mutableStateOf(false) }
 
+    // Заполняем форму данными, полученными от ViewModel.
     LaunchedEffect(profile) {
         profile?.let {
             login = it.login
@@ -82,169 +70,118 @@ fun ProfileScreen(
             email = it.email
         }
     }
+    val enabled = profile != null && !isLoading
+    val name = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundColor)
+    Column(
+        modifier = Modifier.fillMaxSize().background(BackgroundColor)
+            .verticalScroll(rememberScrollState()).padding(AppDimens.ProfilePadding),
+        verticalArrangement = Arrangement.spacedBy(AppDimens.FieldSpacing)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(
-                    top = AppDimens.ScreenPaddingTop,
-                    start = AppDimens.ScreenPaddingHorizontal,
-                    end = AppDimens.ScreenPaddingHorizontal
-                ),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-
-            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
-
-            Image(
-                painter = painterResource(id = R.drawable.avatar), // твоя картинка
-                contentDescription = "Аватар",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(100.dp)
-                    .clip(CircleShape)
-            )
-
-            Spacer(modifier = Modifier.height(AppDimens.LinkTopSpacer))
-
-            Text(text = login,
-                color = ButtonColor,
-                style = ButtonTextStyle)
-
-            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
-
-            ProfileField(
-                value = login,
-                onValueChange = { login = it },
-                label = "Логин"
-            )
-
-            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
-
-            ProfileField(
-                value = firstName,
-                onValueChange = { firstName = it },
-                label = "Имя"
-            )
-
-            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
-
-            ProfileField(
-                value = lastName,
-                onValueChange = { lastName = it },
-                label = "Фамилия"
-            )
-
-            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
-
-            ProfileField(
-                value = middleName,
-                onValueChange = { middleName = it },
-                label = "Отчество"
-            )
-
-            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
-
-            ProfileField(
-                value = phone,
-                onValueChange = { phone = it },
-                label = "Номер телефона",
-                keyboardType = KeyboardType.Phone
-            )
-
-            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
-
-            ProfileField(
-                value = email,
-                onValueChange = { email = it },
-                label = "Почта",
-                keyboardType = KeyboardType.Email
-            )
-
-            if (isLoading) {
-                CircularProgressIndicator()
-            }
-
-            error?.let {
-                Text(
-                    text = it,
-                    color = ButtonColor
-                )
-            }
-
-            Spacer(modifier = Modifier.height(AppDimens.ButtonTopSpacer))
-
-            Button(
-                onClick = {
-                    Log.d("PROFILE_DEBUG", "Нажата кнопка сохранения")
-
-                    val request = ProfileUpdateRequest(
-                        login = login,
-                        name = firstName,
-                        lastname = lastName,
-                        surname = middleName,
-                        phonenumber = phone,
-                        email = email
-                    )
-
-                    Log.d("PROFILE_DEBUG", "Вызываем updateProfile")
-
-                    viewModel.updateProfile(context, request) {
-                        Log.d("PROFILE_DEBUG", "Профиль успешно сохранён")
-                        saveMessage = "Изменения сохранены!"
-                    }
-                },
-                modifier = Modifier
-                    .padding(horizontal = AppDimens.ButtonHorizontalPadding)
-                    .fillMaxWidth()
-                    .height(AppDimens.ButtonHeight),
-                colors = primaryButtonColors()
+        // Шапка личного кабинета.
+        Surface(shape = AppShapes.Card, color = RouteCardColor, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.padding(AppDimens.ProfileCardPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(AppDimens.ProfileSpacing)
             ) {
-                Text(
-                    text = "Сохранить изменения",
-                    style = ButtonTextStyle
+                Image(
+                    painter = painterResource(R.drawable.avatar),
+                    contentDescription = "Аватар",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.size(AppDimens.ProfileAvatarSize).clip(AppShapes.Avatar)
                 )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(name.ifBlank { "Личный кабинет" }, style = ProfileNameStyle)
+                    if (login.isNotBlank()) Text("@$login", style = ProfileMutedStyle)
+                }
             }
-
-            Spacer(modifier = Modifier.height(3.dp))
-
-            TextButton(
-                onClick = {
-                    onLogout()
-                },
-                modifier = Modifier.padding(top = 4.dp)
-            ) {
-                Text(
-                    text = "Выйти из аккаунта",
-                    style = LinkTextStyle,
-                    color = ButtonColor
-                )
-            }
-
-            Spacer(modifier = Modifier.height(AppDimens.FieldSpacing))
         }
-
+        if (isLoading) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = ButtonColor)
+            }
+        }
+        // Разделяем поля по назначению, не меняя формат запроса к серверу.
+        ProfileSection("Личные данные") {
+            ProfileField(login, { login = it; saveMessage = "" }, "Логин", enabled)
+            ProfileField(firstName, { firstName = it; saveMessage = "" }, "Имя", enabled)
+            ProfileField(lastName, { lastName = it; saveMessage = "" }, "Фамилия", enabled)
+            ProfileField(middleName, { middleName = it; saveMessage = "" }, "Отчество", enabled)
+        }
+        ProfileSection("Контактные данные") {
+            ProfileField(phone, { phone = it; saveMessage = "" }, "Номер телефона", enabled, KeyboardType.Phone)
+            ProfileField(email, { email = it; saveMessage = "" }, "Почта", enabled, KeyboardType.Email)
+        }
+        error?.let { Text(it, style = exceptionTypeErrorStyle) }
+        if (saveMessage.isNotBlank()) Text(saveMessage, style = ProfileSectionStyle)
+        // Сохраняем изменения через существующую ViewModel.
+        Button(
+            onClick = {
+                saveMessage = ""
+                val request = ProfileUpdateRequest(
+                    login = login, name = firstName, lastname = lastName,
+                    surname = middleName, phonenumber = phone, email = email
+                )
+                viewModel.updateProfile(context, request) { saveMessage = "Изменения сохранены!" }
+            },
+            enabled = enabled,
+            shape = AppShapes.Button,
+            colors = primaryButtonColors(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = AppDimens.ProfileButtonHeight)
+        ) { Text("Сохранить изменения", style = ProfileButtonStyle) }
+        TextButton(onClick = { confirmLogout = true }, modifier = Modifier.fillMaxWidth()) {
+            Text("Выйти из аккаунта", style = ProfileLogoutStyle)
+        }
+    }
+    // Подтверждение защищает от случайного выхода из аккаунта.
+    if (confirmLogout) {
+        AlertDialog(
+            onDismissRequest = { confirmLogout = false },
+            title = { Text("Выйти из аккаунта?", style = ProfileSectionStyle) },
+            text = { Text("Для возвращения потребуется снова войти.", style = ProfileLabelStyle) },
+            containerColor = BackgroundColor,
+            confirmButton = {
+                TextButton(onClick = { confirmLogout = false; onLogout() }) {
+                    Text("Выйти", style = ProfileLogoutStyle)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmLogout = false }) { Text("Отмена", style = ProfileLabelStyle) }
+            }
+        )
     }
 }
 
+// Общая карточка группы полей профиля.
+@Composable
+private fun ProfileSection(title: String, content: @Composable () -> Unit) {
+    Surface(shape = AppShapes.Card, color = SurfaceColor, modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(AppDimens.ProfileCardPadding),
+            verticalArrangement = Arrangement.spacedBy(AppDimens.ProfileSpacing)
+        ) {
+            Text(title, style = ProfileSectionStyle)
+            content()
+        }
+    }
+}
+
+// Единое оформление всех полей, включая клавиатуру телефона и почты.
 @Composable
 private fun ProfileField(
     value: String,
     onValueChange: (String) -> Unit,
     label: String,
+    enabled: Boolean,
     keyboardType: KeyboardType = KeyboardType.Text
 ) {
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        label = { Text(label, style = TextLabelStyle) },
-        shape = InputFieldShape,
+        label = { Text(label, style = ProfileLabelStyle) },
+        enabled = enabled,
+        shape = AppShapes.InputField,
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         modifier = Modifier.fillMaxWidth(),
