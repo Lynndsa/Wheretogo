@@ -1,26 +1,20 @@
 package com.example.wheretogo.ui.theme
 
-import android.app.Activity
 import android.os.Build
-import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Typography as MaterialTypography
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.TextStyle as ComposeTextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -29,21 +23,49 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val LightColorScheme = lightColorScheme(
+    primary = ButtonColor,
+    onPrimary = BackgroundColor,
+    primaryContainer = RouteCardColor,
+    onPrimaryContainer = ButtonColor,
+    secondary = ButtonColor,
+    onSecondary = BackgroundColor,
+    secondaryContainer = RouteCardSelectedColor,
+    onSecondaryContainer = ButtonColor,
+    tertiary = ButtonColor,
+    onTertiary = BackgroundColor,
+    tertiaryContainer = RouteCardColor,
+    onTertiaryContainer = ButtonColor,
+    background = BackgroundColor,
+    onBackground = ButtonColor,
+    surface = BackgroundColor,
+    onSurface = ButtonColor,
+    surfaceVariant = RouteCardColor,
+    onSurfaceVariant = ButtonColor,
+    surfaceTint = ButtonColor,
+    outline = MenuMutedColor,
+    outlineVariant = MenuDividerColor,
+    inverseSurface = ButtonColor,
+    inverseOnSurface = BackgroundColor,
+    inversePrimary = RouteCardSelectedColor,
+    error = ErrorColor
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
+// Пока приложение использует единую светлую палитру.
 
+// Типографика Material 3
+val Typography: MaterialTypography = MaterialTypography(
+    bodyLarge = ComposeTextStyle(
+        fontFamily = FontFamily.Default,
+        fontWeight = FontWeight.Normal,
+        fontSize = 16.sp,
+        lineHeight = 24.sp,
+        letterSpacing = 0.5.sp
+    )
 )
 
 // Заголовок экрана
-val TextHeadStyle = TextStyle(
+val TextHeadStyle = ComposeTextStyle(
     textAlign = TextAlign.Center,
     fontSize = 25.sp,
     color = ButtonColor,
@@ -52,7 +74,7 @@ val TextHeadStyle = TextStyle(
 )
 
 // Лейблы полей ввода
-val TextLabelStyle = TextStyle(
+val TextLabelStyle = ComposeTextStyle(
     fontSize = 17.sp,
     color = ButtonColor,
     fontStyle = FontStyle.Italic,
@@ -60,14 +82,14 @@ val TextLabelStyle = TextStyle(
 )
 
 // Текст внутри главной кнопки
-val ButtonTextStyle = TextStyle(
+val ButtonTextStyle = ComposeTextStyle(
     color = BackgroundColor,
     fontSize = 20.sp,
     fontWeight = FontWeight.Bold
 )
 
 // Текст ссылок/подсказок снизу
-val LinkTextStyle = TextStyle(
+val LinkTextStyle = ComposeTextStyle(
     textAlign = TextAlign.Center,
     fontSize = 15.sp,
     color = ButtonColor,
@@ -75,13 +97,32 @@ val LinkTextStyle = TextStyle(
 )
 
 
-val TextStyle = TextStyle(
+val TextStyle: ComposeTextStyle = ComposeTextStyle(
     textAlign = TextAlign.Justify,
     fontSize = 15.sp,
     color = ButtonColor,
 
-)
-val InputFieldShape = RoundedCornerShape(50.dp)
+    )
+object AppShapes {
+    val Button = RoundedCornerShape(50.dp)
+    val InputField = RoundedCornerShape(14.dp)
+    val Card = RoundedCornerShape(16.dp)
+    val MenuItem = RoundedCornerShape(12.dp)
+    val BottomSheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+}
+
+// Старое скругление сохраняем для существующих экранов.
+val InputFieldShape = AppShapes.Button
+
+object AppElevation {
+    val Card = 4.dp
+    val CompactCard = 2.dp
+    val MenuItem = 0.dp
+}
+
+val MenuTitleStyle = TextHeadStyle.copy(fontSize = 24.sp)
+val MenuItemTextStyle = TextStyle.copy(textAlign = TextAlign.Start, fontSize = 16.sp)
+val MenuSectionTextStyle = MenuItemTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MenuMutedColor)
 
 object AppDimens {
     val ScreenPaddingTop: Dp = 20.dp
@@ -94,6 +135,13 @@ object AppDimens {
 
     val ButtonHeight: Dp = 60.dp
     val ButtonHorizontalPadding: Dp = 30.dp
+
+    const val MenuWidthFraction = 0.78f
+    val MenuItemHeight = 48.dp
+    val MenuHorizontalPadding = 16.dp
+    val MenuItemSpacing = 6.dp
+    val MenuIconSize = 24.dp
+    val MenuSectionSpacing = 16.dp
 }
 // Стилизация полей ввода
 @Composable
@@ -101,7 +149,10 @@ fun customTextFieldColors() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = ButtonColor,
     unfocusedBorderColor = ButtonColor,
     cursorColor = ButtonColor,
-    focusedTextColor = ButtonColor
+    focusedTextColor = ButtonColor,
+    unfocusedTextColor = ButtonColor,
+    focusedLabelColor = ButtonColor,
+    unfocusedLabelColor = ButtonColor
 )
 
 // Стилизация основной кнопки
@@ -111,8 +162,8 @@ fun primaryButtonColors() = ButtonDefaults.buttonColors(
     contentColor = BackgroundColor
 )
 
-val exceptionTypeErrorStyle = TextStyle(
-    color = Color(0xFF721C24),
+val exceptionTypeErrorStyle = ComposeTextStyle(
+    color = ErrorColor,
     fontSize = 13.sp,
     fontWeight = FontWeight.Bold,
     fontStyle = FontStyle.Italic
@@ -120,10 +171,26 @@ val exceptionTypeErrorStyle = TextStyle(
 
 
 @Composable
+fun customCheckboxColors() = CheckboxDefaults.colors(
+    checkedColor = ButtonColor,
+    uncheckedColor = ButtonColor,
+    checkmarkColor = BackgroundColor
+)
+
+@Composable
+fun customSwitchColors() = SwitchDefaults.colors(
+    checkedThumbColor = BackgroundColor,
+    checkedTrackColor = ButtonColor,
+    uncheckedTrackColor = RouteCardColor,
+    uncheckedThumbColor = ButtonColor,
+    uncheckedBorderColor = ButtonColor
+)
+
+@Composable
 fun WhereToGoTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
@@ -132,7 +199,6 @@ fun WhereToGoTheme(
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
 
-        darkTheme -> DarkColorScheme
         else -> LightColorScheme
     }
 
