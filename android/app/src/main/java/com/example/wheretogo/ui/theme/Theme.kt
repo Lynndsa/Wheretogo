@@ -1,6 +1,7 @@
 package com.example.wheretogo.ui.theme
 
 import android.os.Build
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CheckboxDefaults
@@ -104,6 +105,7 @@ val TextStyle: ComposeTextStyle = ComposeTextStyle(
 
     )
 object AppShapes {
+    val Avatar = CircleShape
     val Button = RoundedCornerShape(50.dp)
     val InputField = RoundedCornerShape(14.dp)
     val Card = RoundedCornerShape(16.dp)
@@ -147,6 +149,13 @@ object AppDimens {
     val MenuTouchSize = 48.dp
     val TopBarHeight = 56.dp
     val TopBarIconSize = 28.dp
+
+    // Размеры личного кабинета
+    val ProfilePadding = 16.dp
+    val ProfileCardPadding = 16.dp
+    val ProfileAvatarSize = 76.dp
+    val ProfileSpacing = 12.dp
+    val ProfileButtonHeight = 52.dp
 }
 // Стилизация полей ввода
 @Composable
@@ -213,3 +222,11 @@ fun WhereToGoTheme(
         content = content
     )
 }
+
+// Типографика личного кабинета
+val ProfileNameStyle = MenuTitleStyle.copy(fontSize = 22.sp)
+val ProfileSectionStyle = MenuItemTextStyle.copy(fontWeight = FontWeight.Bold)
+val ProfileLabelStyle = MenuItemTextStyle.copy(fontSize = 14.sp)
+val ProfileMutedStyle = ProfileLabelStyle.copy(color = MenuMutedColor)
+val ProfileButtonStyle = ButtonTextStyle.copy(fontSize = 16.sp)
+val ProfileLogoutStyle = ProfileSectionStyle.copy(color = ErrorColor)
