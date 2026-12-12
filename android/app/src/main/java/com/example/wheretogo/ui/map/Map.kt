@@ -4,7 +4,6 @@ package com.example.wheretogo.ui.map
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.location.LocationManager
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -23,14 +23,11 @@ import androidx.core.content.ContextCompat
 import com.example.wheretogo.BuildConfig
 import com.example.wheretogo.data.local.OfflineMapManager
 import com.example.wheretogo.data.model.PlaceItem
-import com.example.wheretogo.data.remote.RetrofitClient
+import com.example.wheretogo.data.repository.PlacesRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
-import retrofit2.HttpException
-import java.io.IOException
-import kotlin.time.Duration.Companion.milliseconds
 
 private const val DEFAULT_LATITUDE = 59.9386
 private const val DEFAULT_LONGITUDE = 30.3141
@@ -44,7 +41,6 @@ private const val OFFLINE_WEST_LONGITUDE = 29.8000
 private const val OFFLINE_MIN_ZOOM = 9.0
 private const val OFFLINE_MAX_ZOOM = 13.0
 
-private const val TIME = 3.0
 
 /**
  * Экран карты.
@@ -153,23 +149,7 @@ private fun rememberMapStyleUrl(): String {
  */
 @Composable
 private fun rememberPlaces(): List<PlaceItem> {
-    var places by remember {
-        mutableStateOf<List<PlaceItem>>(emptyList())
-    }
-
-    LaunchedEffect(Unit) {
-        while (true) {
-            val result = loadPlaces(RetrofitClient.apiService, places)
-
-            if (result.error == null && result.cause == null) {
-                places = result.places
-                break
-            }
-
-            Log.e("MAP", result.error.orEmpty(), result.cause)
-            kotlinx.coroutines.delay(TIME.milliseconds)
-        }
-    }
+    val places by PlacesRepository.places.collectAsState()
 
     return places
 }
@@ -238,69 +218,4 @@ private fun MapScreenContent(
     }
 }
 
-/**
- * Возвращает последнюю известную геопозицию устройства.
- *
- * Если разрешение отсутствует, координаты недоступны или возникает
- * ошибка доступа к геолокации, возвращает координаты Санкт-Петербурга.
- */
-suspend fun getDeviceLocation(context: Context): Pair<Double, Double> {
-    return withContext(Dispatchers.IO) {
-        try {
-            val locationManager = context.getSystemService(
-                Context.LOCATION_SERVICE
-            ) as? LocationManager
 
-            if (locationManager != null && hasLocationPermission(context)) {
-                val gpsLocation = getLastKnownLocation(
-                    locationManager,
-                    LocationManager.GPS_PROVIDER
-                )
-
-                val networkLocation = getLastKnownLocation(
-                    locationManager,
-                    LocationManager.NETWORK_PROVIDER
-                )
-
-                val location = gpsLocation ?: networkLocation
-
-                if (location != null) {
-                    Log.d(
-                        "MAP",
-                        "Получена геопозиция пользователя: " +
-                                "${location.latitude}, ${location.longitude}"
-                    )
-
-                    return@withContext Pair(
-                        location.latitude,
-                        location.longitude
-                    )
-                }
-            }
-        } catch (exception: SecurityException) {
-            Log.e("MAP", "Нет доступа к геопозиции", exception)
-        }
-
-        Pair(DEFAULT_LATITUDE, DEFAULT_LONGITUDE)
-    }
-}
-
-/**
- * Получает последнее известное положение указанного провайдера.
- *
- * При отсутствии доступа возвращает null: вызывающий код
- * попробует использовать другой провайдер.
- */
-@Suppress("SwallowedException")
-private fun getLastKnownLocation(
-    locationManager: LocationManager,
-    provider: String
-) = try {
-    if (locationManager.isProviderEnabled(provider)) {
-        locationManager.getLastKnownLocation(provider)
-    } else {
-        null
-    }
-} catch (exception: SecurityException) {
-    null
-}

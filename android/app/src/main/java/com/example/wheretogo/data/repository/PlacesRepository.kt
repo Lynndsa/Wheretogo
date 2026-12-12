@@ -1,0 +1,62 @@
+package com.example.wheretogo.data.repository
+
+import com.example.wheretogo.data.model.PlaceItem
+import com.example.wheretogo.data.remote.RetrofitClient
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+object PlacesRepository {
+
+    private val _places =
+        MutableStateFlow<List<PlaceItem>>(emptyList())
+
+    val places = _places.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading = _isLoading.asStateFlow()
+
+    private val _error = MutableStateFlow<String?>(null)
+    val error = _error.asStateFlow()
+
+    private var isLoaded = false
+
+    private val mutex = Mutex()
+
+    suspend fun loadPlaces(): Boolean = mutex.withLock {
+
+        if (isLoaded) return@withLock true
+
+        _isLoading.value = true
+        _error.value = null
+
+        try {
+            val response = RetrofitClient.apiService.getDataBase()
+            val body = response.body()
+
+            if (response.isSuccessful && body != null) {
+                _places.value = body
+                isLoaded = true
+                true
+            } else {
+                _error.value = "Ошибка загрузки мест: ${response.code()}"
+                false
+            }
+
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _error.value = e.message ?: "Ошибка загрузки мест"
+            false
+        } finally {
+            _isLoading.value = false
+        }
+    }
+
+    fun getPlaceName(id: Long): String {
+        return _places.value.find { it.id == id }?.name
+            ?: "Место #$id"
+    }
+}
