@@ -5,7 +5,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-// RouteEntity.java
+/** Хранит владельца, описание и видимость маршрута. Остановки хранятся отдельно в route_places. */
 @Entity
 @Table(name = "routes")
 @Getter

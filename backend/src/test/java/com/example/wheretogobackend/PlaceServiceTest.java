@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+/** Проверяет доступность сервиса мест в контексте Spring. Обращения к хранилищу здесь нет. */
 @SpringBootTest
 public class PlaceServiceTest {
     @Autowired(required = false)

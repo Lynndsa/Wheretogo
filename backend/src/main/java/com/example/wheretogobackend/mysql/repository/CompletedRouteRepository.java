@@ -9,6 +9,7 @@ import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
+/** Выбирает пройденные маршруты пользователя и позволяет получить их количество без загрузки списка. */
 @Repository
 public interface CompletedRouteRepository
         extends JpaRepository<CompletedRoute, CompletedRouteId> {

@@ -3,11 +3,14 @@ package com.example.wheretogobackend.mysql.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import lombok.Getter;
 
 import java.io.Serial;
 import java.io.Serializable;
 import java.util.Objects;
 
+/** Пара идентификаторов пользователя и маршрута определяет единственную отметку о прохождении. */
+@Getter
 @Embeddable
 public class CompletedRouteId implements Serializable {
 
@@ -26,14 +29,6 @@ public class CompletedRouteId implements Serializable {
     public CompletedRouteId(Long idUser, Integer idRoute) {
         this.idUser = idUser;
         this.idRoute = idRoute;
-    }
-
-    public Long getIdUser() {
-        return idUser;
-    }
-
-    public Integer getIdRoute() {
-        return idRoute;
     }
 
     @Override

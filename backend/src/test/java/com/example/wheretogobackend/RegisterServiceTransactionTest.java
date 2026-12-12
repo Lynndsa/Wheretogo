@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
+/** На временной базе H2 проверяет откат создания пользователя при ошибке сохранения профиля. */
 @SpringBootTest(properties = {
         "spring.datasource.mysql.jdbc-url=jdbc:h2:mem:def001;MODE=MySQL;DB_CLOSE_DELAY=-1",
         "spring.datasource.mysql.username=sa",
@@ -72,6 +73,7 @@ class RegisterServiceTransactionTest {
         request.setPassword("123456");
         request.setConfirmPassword("123456");
 
+        // Имитируем сбой второй записи, чтобы проверить откат первой в той же транзакции.
         doThrow(new RuntimeException("Имитация ошибки сохранения информации"))
                 .when(userInfoRepository)
                 .save(any(UserInfoEntity.class));

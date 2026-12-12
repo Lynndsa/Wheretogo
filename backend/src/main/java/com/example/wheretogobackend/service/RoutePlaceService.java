@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/** Управляет составом маршрута и поддерживает последовательную нумерацию остановок. */
 @Service
 @RequiredArgsConstructor
 public class RoutePlaceService {
@@ -44,6 +45,7 @@ public class RoutePlaceService {
         if (routePlaceRepository.existsById(new RoutePlaceId(idRoute, idCustomPlace))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Место уже есть в маршруте");
         }
+        // Новое место добавляем в конец маршрута.
         int next = routePlaceRepository.findMaxPosition(idRoute) + 1;
         routePlaceRepository.save(new RoutePlace(idRoute, idCustomPlace, next));
     }
@@ -54,6 +56,7 @@ public class RoutePlaceService {
         routePlaceRepository.deleteById(new RoutePlaceId(idRoute, idCustomPlace));
         List<RoutePlace> places = routePlaceRepository.findByIdIdRouteOrderByPositionAsc(idRoute);
         int pos = 1;
+        // После удаления сдвигаем оставшиеся позиции, чтобы в нумерации не было пропусков.
         for (RoutePlace p : places) {
             p.setPosition(pos++);
         }
@@ -65,6 +68,7 @@ public class RoutePlaceService {
         checkOwner(userId, idRoute);
         List<RoutePlace> places = routePlaceRepository.findByIdIdRouteOrderByPositionAsc(idRoute);
 
+        // При перестановке состав мест должен сохраниться. Проверка длины исключает лишние повторы.
         Set<Long> current = places.stream()
                 .map(p -> p.getId().getIdCustomPlace())
                 .collect(Collectors.toSet());

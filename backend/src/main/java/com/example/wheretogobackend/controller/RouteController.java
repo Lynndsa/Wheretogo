@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+/** Обрабатывает запросы к маршрутам и их остановкам. Порядок мест изменяется отдельным запросом. */
 @RestController
 @RequestMapping("/api/routes")
 @RequiredArgsConstructor

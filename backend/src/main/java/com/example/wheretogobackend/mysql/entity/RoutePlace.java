@@ -9,6 +9,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+/** Связывает маршрут с местом. При перестановке меняется позиция, а составной ключ сохраняется. */
 @Entity
 @Table(name = "route_places")
 @Getter
