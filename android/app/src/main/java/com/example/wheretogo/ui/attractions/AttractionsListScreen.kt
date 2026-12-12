@@ -6,29 +6,35 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.ImageLoader
 import coil.compose.SubcomposeAsyncImage
 import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.ui.theme.BackgroundColor
 import com.example.wheretogo.ui.theme.ButtonColor
+import com.example.wheretogo.ui.theme.AppDimens
+import com.example.wheretogo.ui.theme.AppShapes
+import com.example.wheretogo.ui.theme.AppElevation
+import com.example.wheretogo.ui.theme.SurfaceColor
+import com.example.wheretogo.ui.theme.ErrorColor
+import com.example.wheretogo.ui.theme.FavoriteColor
+import com.example.wheretogo.ui.theme.FavoriteInactiveColor
+import com.example.wheretogo.ui.theme.FavoriteDeleteColor
+import com.example.wheretogo.ui.theme.AttractionTitleStyle
+import com.example.wheretogo.ui.theme.AttractionMetaStyle
+import com.example.wheretogo.ui.theme.AttractionBodyStyle
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 
@@ -58,14 +64,14 @@ fun AttractionsListScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(BackgroundColor)
-            .padding(horizontal = 20.dp, vertical = 8.dp)
+            .padding(horizontal = AppDimens.AttractionPadding, vertical = AppDimens.AttractionSmallSpacing)
     ) {
 
-        // Строка поиска + кнопка фильтра избранного
+        // Общая строка поиска используется и в избранном.
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(AppDimens.AttractionSmallSpacing)
         ) {
             AttractionSearchField(
                 query = searchQuery,
@@ -74,7 +80,7 @@ fun AttractionsListScreen(
             )
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(AppDimens.AttractionSpacing))
 
         when {
 
@@ -95,7 +101,7 @@ fun AttractionsListScreen(
                     errorMessage?.let {
                         Text(
                             text = it,
-                            color = Color.Red,
+                            color = ErrorColor,
                             textAlign = TextAlign.Center
                         )
                     }
@@ -108,23 +114,25 @@ fun AttractionsListScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (onlyFavorites) {
-                            "У вас пока нет избранных мест"
-                        } else if (searchQuery.isNotBlank()) {
+                        text = if (searchQuery.isNotBlank()) {
                             "Ничего не найдено"
+                        } else if (onlyFavorites) {
+                            "У вас пока нет избранных мест"
                         } else {
-                            "Поблизости пока нет мест"
+                            "Пока нет достопримечательностей"
                         },
                         color = ButtonColor,
-                        fontSize = 16.sp
+                        style = AttractionBodyStyle
                     )
                 }
             }
 
             else -> {
+                Text("Найдено мест: ${filteredPlaces.size}", style = AttractionMetaStyle)
+                Spacer(Modifier.height(AppDimens.AttractionSmallSpacing))
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(AppDimens.AttractionSpacing)
                 ) {
                     items(
                         items = filteredPlaces,
@@ -142,6 +150,8 @@ fun AttractionsListScreen(
                                 AttractionCard(
                                     place = place,
                                     imageLoader = imageLoader,
+                                    isFavorite = attractionsViewModel.isFavorite(place),
+                                    onFavoriteClick = { attractionsViewModel.toggleFavorite(place) },
                                     onClick = {
                                         onPlaceClick(place)
                                     }
@@ -151,6 +161,8 @@ fun AttractionsListScreen(
                             AttractionCard(
                                 place = place,
                                 imageLoader = imageLoader,
+                                isFavorite = attractionsViewModel.isFavorite(place),
+                                onFavoriteClick = { attractionsViewModel.toggleFavorite(place) },
                                 onClick = {
                                     onPlaceClick(place)
                                 }
@@ -163,71 +175,68 @@ fun AttractionsListScreen(
     }
 }
 
+// Карточка используется в каталоге и списке избранного.
 @Composable
-private fun AttractionCard(
+fun AttractionCard(
     place: PlaceItem,
     imageLoader: ImageLoader,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    isFavorite: Boolean = false,
+    onFavoriteClick: (() -> Unit)? = null
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(BackgroundColor)
-            .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Card(
+        modifier = Modifier.fillMaxWidth().clip(AppShapes.Card).clickable(onClick = onClick),
+        shape = AppShapes.Card,
+        colors = CardDefaults.cardColors(containerColor = SurfaceColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = AppElevation.CompactCard)
     ) {
         SubcomposeAsyncImage(
             model = place.imageUrl,
             imageLoader = imageLoader,
             contentDescription = place.name,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(300.dp)
-                .clip(RoundedCornerShape(12.dp)),
+            modifier = Modifier.fillMaxWidth().height(AppDimens.AttractionImageHeight)
+                .background(BackgroundColor),
             contentScale = ContentScale.Crop,
             loading = {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = ButtonColor)
                 }
             },
             error = {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        "Изображение недоступно",
-                        color = ButtonColor
-                    )
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text("Изображение недоступно", style = AttractionMetaStyle)
                 }
             },
             onError = { state ->
-                Log.e(
-                    "IMAGE_ERROR",
-                    "Не удалось загрузить: ${place.imageUrl}",
-                    state.result.throwable
-                )
+                Log.e("IMAGE_ERROR", "Не удалось загрузить фотографию", state.result.throwable)
             }
         )
-
-        place.name?.takeIf { it.isNotBlank() }?.let { name ->
-            Text(
-                text = name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 10.dp, bottom = 6.dp),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = ButtonColor,
-                textAlign = TextAlign.Center
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(AppDimens.AttractionPadding),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(place.name.orEmpty().ifBlank { "Без названия" }, style = AttractionTitleStyle)
+                if (!place.address.isNullOrBlank()) {
+                    Spacer(Modifier.height(AppDimens.AttractionSmallSpacing))
+                    Text(place.address.orEmpty(), style = AttractionMetaStyle)
+                }
+            }
+            // Сердечко обрабатывает нажатие отдельно от открытия карточки.
+            if (onFavoriteClick != null) {
+                IconButton(onClick = onFavoriteClick) {
+                    Icon(
+                        if (isFavorite) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = if (isFavorite) "Убрать из избранного" else "В избранное",
+                        tint = if (isFavorite) FavoriteColor else FavoriteInactiveColor
+                    )
+                }
+            }
         }
     }
 }
+
+// Удаление из избранного свайпом справа налево.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SwipeToDeleteFavorite(
@@ -253,15 +262,15 @@ private fun SwipeToDeleteFavorite(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color(0xFFE53935))
-                    .padding(end = 24.dp),
+                    .clip(AppShapes.Card)
+                    .background(FavoriteDeleteColor)
+                    .padding(end = AppDimens.AttractionSwipePadding),
                 contentAlignment = Alignment.CenterEnd
             ) {
                 Icon(
                     imageVector = Icons.Default.Delete,
                     contentDescription = "Удалить из избранного",
-                    tint = Color.White
+                    tint = SurfaceColor
                 )
             }
         },

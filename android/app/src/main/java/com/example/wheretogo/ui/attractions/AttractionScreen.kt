@@ -8,20 +8,16 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.Box
 import coil.compose.SubcomposeAsyncImage
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -31,19 +27,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.wheretogo.data.model.PlaceItem
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import com.example.wheretogo.ui.theme.AppDimens
+import com.example.wheretogo.ui.theme.AppShapes
+import com.example.wheretogo.ui.theme.AppElevation
+import com.example.wheretogo.ui.theme.SurfaceColor
+import com.example.wheretogo.ui.theme.ButtonColor
+import com.example.wheretogo.ui.theme.FavoriteColor
+import com.example.wheretogo.ui.theme.FavoriteInactiveColor
+import com.example.wheretogo.ui.theme.AttractionDetailTitleStyle
+import com.example.wheretogo.ui.theme.AttractionBodyStyle
+import com.example.wheretogo.ui.theme.AttractionMetaStyle
+import com.example.wheretogo.ui.theme.AttractionSectionStyle
+import com.example.wheretogo.ui.theme.AttractionActionStyle
 import com.example.wheretogo.ui.theme.BackgroundColor
-import com.example.wheretogo.ui.theme.ButtonTextStyle
-import com.example.wheretogo.ui.theme.InputFieldShape
 import com.example.wheretogo.ui.theme.LinkTextStyle
-import com.example.wheretogo.ui.theme.TextLabelStyle
 import com.example.wheretogo.ui.theme.primaryButtonColors
-import com.example.wheretogo.ui.theme.TextStyle
 
 @Composable
 fun AttractionScreen(
@@ -56,111 +58,80 @@ fun AttractionScreen(
     val uriHandler = LocalUriHandler.current
     val imageLoader = rememberAttractionImageLoader()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(BackgroundColor)
-    ) {
-
+    Column(Modifier.fillMaxSize().background(BackgroundColor)) {
+        // Основная информация прокручивается независимо от нижней панели.
         Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 5.dp)
+            modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())
+                .padding(AppDimens.AttractionPadding),
+            verticalArrangement = Arrangement.spacedBy(AppDimens.AttractionSpacing)
         ) {
-
-            Box(modifier = Modifier.fillMaxWidth()) {
-
-                SubcomposeAsyncImage(
-                    model = attraction.imageUrl,
-                    imageLoader = imageLoader,
-                    contentDescription = attraction.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(200.dp)
-                        .clip(RoundedCornerShape(20.dp)),
-                    loading = { Text("Загрузка фотографии...") },
-                    error = { Text("Изображение недоступно") }
+            SubcomposeAsyncImage(
+                model = attraction.imageUrl,
+                imageLoader = imageLoader,
+                contentDescription = attraction.name,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxWidth().height(AppDimens.AttractionDetailImageHeight)
+                    .clip(AppShapes.Card).background(SurfaceColor),
+                loading = {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = ButtonColor)
+                    }
+                },
+                error = {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Text("Изображение недоступно", style = AttractionMetaStyle)
+                    }
+                }
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    attraction.name.orEmpty().ifBlank { "Без названия" },
+                    modifier = Modifier.weight(1f),
+                    style = AttractionDetailTitleStyle
                 )
-
-                IconButton(
-                    onClick = onFavoriteClick,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(8.dp)
-                        .background(Color.White.copy(alpha = 0.8f), CircleShape)
-                ) {
+                IconButton(onClick = onFavoriteClick) {
                     Icon(
-                        imageVector = if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                        if (isFavorite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                         contentDescription = if (isFavorite) "Убрать из избранного" else "Добавить в избранное",
-                        tint = if (isFavorite) Color.Red else Color.Gray
+                        tint = if (isFavorite) FavoriteColor else FavoriteInactiveColor
                     )
                 }
             }
-
-
-            Spacer(Modifier.height(16.dp))
-
-            attraction.name?.let {
-                Text(
-                    text = it,
-                    style = TextLabelStyle.copy(fontSize = 20.sp, textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            if (!attraction.description.isNullOrBlank()) {
-                Text(
-                    text = attraction.description,
-                    style = TextStyle.copy(fontSize = 17.sp),
-                )
-            }
-
             if (!attraction.address.isNullOrBlank()) {
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    text = "Находится:",
-                    style = TextLabelStyle,
-                )
-                Text(
-                    text = attraction.address,
-                    style = TextStyle.copy(fontSize = 17.sp, textAlign = TextAlign.Start),
-                )
+                AttractionInfoCard {
+                    Text("Адрес", style = AttractionSectionStyle)
+                    Text(attraction.address.orEmpty(), style = AttractionBodyStyle)
+                }
             }
-
-            // Ссылки показываем только если они есть
+            // Не показываем пустые разделы, если сервер не вернул данные.
+            if (!attraction.description.isNullOrBlank()) {
+                AttractionInfoCard {
+                    Text("О достопримечательности", style = AttractionSectionStyle)
+                    Text(attraction.description.orEmpty(), style = AttractionBodyStyle)
+                }
+            }
             if (!attraction.websiteUrl.isNullOrBlank() || !attraction.wikipediaUrl.isNullOrBlank()) {
-                Spacer(Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    attraction.websiteUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                        Text(
-                            text = "Сайт",
-                            style = LinkTextStyle.copy(textDecoration = TextDecoration.Underline),
-                            modifier = Modifier.clickable { uriHandler.openUri(url) }
-                        )
-                    }
-                    attraction.wikipediaUrl?.takeIf { it.isNotBlank() }?.let { url ->
-                        Text(
-                            text = "Википедия",
-                            style = LinkTextStyle.copy(textDecoration = TextDecoration.Underline),
-                            modifier = Modifier.clickable { uriHandler.openUri(url) }
-                        )
+                AttractionInfoCard {
+                    Text("Подробнее", style = AttractionSectionStyle)
+                    Row(horizontalArrangement = Arrangement.spacedBy(AppDimens.AttractionPadding)) {
+                        attraction.websiteUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                            Text("Сайт", style = LinkTextStyle, modifier = Modifier.clickable { uriHandler.openUri(url) })
+                        }
+                        attraction.wikipediaUrl?.takeIf { it.isNotBlank() }?.let { url ->
+                            Text("Википедия", style = LinkTextStyle, modifier = Modifier.clickable { uriHandler.openUri(url) })
+                        }
                     }
                 }
             }
-
-            Spacer(Modifier.height(16.dp))
         }
 
+        // При открытии из маршрута сохраняем аудиогид вместо кнопки добавления.
         if (fromRoute) {
             AudioGuidePlayer(
                 audioUrl = attraction.audioUrl,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                    .padding(horizontal = AppDimens.AttractionSpacing, vertical = AppDimens.AttractionSmallSpacing)
                     .navigationBarsPadding()
             )
         } else {
@@ -168,17 +139,33 @@ fun AttractionScreen(
             Button(
                 onClick = onAddToRouteClick,
                 colors = primaryButtonColors(),
-                shape = InputFieldShape,
+                shape = AppShapes.Button,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = AppDimens.ButtonHorizontalPadding)
-                    .padding(top = 12.dp, bottom = 12.dp)
+                    .padding(top = AppDimens.AttractionSpacing, bottom = AppDimens.AttractionSpacing)
                     .navigationBarsPadding()
                     .height(AppDimens.ButtonHeight)
             ) {
-                Text(text = "Добавить в маршрут", style = ButtonTextStyle.copy(fontSize = 16.sp))
+                Text(text = "Добавить в маршрут", style = AttractionActionStyle)
             }
         }
     }
 }
 
+
+// Общая карточка для информационных разделов страницы.
+@Composable
+private fun AttractionInfoCard(content: @Composable () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = AppShapes.Card,
+        colors = CardDefaults.cardColors(containerColor = SurfaceColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = AppElevation.CompactCard)
+    ) {
+        Column(
+            modifier = Modifier.padding(AppDimens.AttractionPadding),
+            verticalArrangement = Arrangement.spacedBy(AppDimens.AttractionSmallSpacing)
+        ) { content() }
+    }
+}

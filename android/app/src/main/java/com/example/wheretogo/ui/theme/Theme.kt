@@ -128,6 +128,14 @@ val MenuItemTextStyle = TextStyle.copy(textAlign = TextAlign.Start, fontSize = 1
 val MenuSectionTextStyle = MenuItemTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MenuMutedColor)
 
 object AppDimens {
+    // Размеры каталога и страницы достопримечательности
+    val AttractionPadding = 16.dp
+    val AttractionSpacing = 12.dp
+    val AttractionSmallSpacing = 8.dp
+    val AttractionImageHeight = 220.dp
+    val AttractionDetailImageHeight = 260.dp
+    val AttractionSwipePadding = 24.dp
+
     val ScreenPaddingTop: Dp = 20.dp
     val ScreenPaddingHorizontal: Dp = 5.dp
 
@@ -149,6 +157,14 @@ object AppDimens {
     val MenuTouchSize = 48.dp
     val TopBarHeight = 56.dp
     val TopBarIconSize = 28.dp
+
+    // Размеры карточек и списка маршрутов
+    val RouteListPadding = 16.dp
+    val RouteCardPadding = 16.dp
+    val RouteSpacing = 12.dp
+    val RouteSmallSpacing = 6.dp
+    val RouteIconContainer = 48.dp
+    val RouteEmptyIcon = 64.dp
 
     // Размеры личного кабинета
     val ProfilePadding = 16.dp
@@ -230,3 +246,18 @@ val ProfileLabelStyle = MenuItemTextStyle.copy(fontSize = 14.sp)
 val ProfileMutedStyle = ProfileLabelStyle.copy(color = MenuMutedColor)
 val ProfileButtonStyle = ButtonTextStyle.copy(fontSize = 16.sp)
 val ProfileLogoutStyle = ProfileSectionStyle.copy(color = ErrorColor)
+
+// Типографика списка маршрутов
+val RouteTitleStyle = MenuItemTextStyle.copy(fontWeight = FontWeight.SemiBold)
+val RouteDescriptionStyle = MenuItemTextStyle.copy(fontSize = 14.sp, lineHeight = 20.sp)
+val RouteMetaStyle = RouteDescriptionStyle.copy(color = MenuMutedColor, fontSize = 13.sp)
+val RouteEmptyTitleStyle = RouteTitleStyle.copy(textAlign = TextAlign.Center)
+val RouteEmptyTextStyle = RouteDescriptionStyle.copy(textAlign = TextAlign.Center)
+
+// Типографика достопримечательностей
+val AttractionTitleStyle = RouteTitleStyle.copy(fontSize = 18.sp)
+val AttractionDetailTitleStyle = AttractionTitleStyle.copy(fontSize = 24.sp)
+val AttractionBodyStyle = RouteDescriptionStyle.copy(fontSize = 16.sp, lineHeight = 24.sp)
+val AttractionMetaStyle = RouteMetaStyle
+val AttractionSectionStyle = RouteTitleStyle
+val AttractionActionStyle = ProfileButtonStyle

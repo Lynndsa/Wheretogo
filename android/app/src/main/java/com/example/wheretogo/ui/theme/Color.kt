@@ -27,3 +27,8 @@ val SurfaceColor = Color.White
 
 
 val MenuScrimColor = ButtonColor.copy(alpha = 0.32f)
+
+// Цвета избранного и действия удаления
+val FavoriteColor = Color(0xFFB3261E)
+val FavoriteInactiveColor = ButtonColor
+val FavoriteDeleteColor = Color(0xFFB3261E)

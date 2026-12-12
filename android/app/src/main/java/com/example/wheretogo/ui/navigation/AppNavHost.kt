@@ -324,9 +324,6 @@ fun AppNavHost(
                         viewModel = routeViewModel,
                         onRouteClick = { route ->
                             navController.navigate(Destination.RouteDetails.createRoute(route.id))
-                        },
-                        onAddRouteClick = {
-                            navController.navigate(Destination.AddRoute.route)
                         }
                     )
                 }
