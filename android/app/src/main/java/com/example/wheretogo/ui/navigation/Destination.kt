@@ -1,5 +1,6 @@
 package com.example.wheretogo.ui.navigation
 
+// Единый список маршрутов навигации приложения.
 sealed class Destination(val route: String) {
     data object Login : Destination(LOGIN_ROUTE)
     data object Registration : Destination(REGISTRATION_ROUTE)
@@ -8,6 +9,7 @@ sealed class Destination(val route: String) {
     data object Profile : Destination(PROFILE_ROUTE)
     data object Places : Destination(PLACES_ROUTE)
 
+    // Карточка достопримечательности: маршрут формируется из координат.
     data object AttractionDetails : Destination(ATTRACTION_DETAILS_ROUTE) {
         fun createRoute(lat: Double, lon: Double) =
             "route_attraction_details/$lat/$lon"
@@ -19,10 +21,12 @@ sealed class Destination(val route: String) {
     data object Settings : Destination(SETTINGS_ROUTE)
     data object AddRoute : Destination(ADD_ROUTE_ROUTE)
 
+    // Детали пользовательского маршрута: передаём его идентификатор.
     data object RouteDetails : Destination(ROUTE_DETAILS_ROUTE) {
         fun createRoute(routeId: Int) = "route_details/$routeId"
     }
 
+    // Строковые идентификаторы и шаблоны маршрутов.
     companion object {
         private const val LOGIN_ROUTE = "route_login"
         private const val REGISTRATION_ROUTE = "route_registration"

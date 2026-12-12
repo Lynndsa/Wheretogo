@@ -120,7 +120,8 @@ object AppElevation {
     val MenuItem = 0.dp
 }
 
-val MenuTitleStyle = TextHeadStyle.copy(fontSize = 24.sp)
+val MenuTitleStyle = TextHeadStyle.copy(fontSize = 24.sp, fontStyle = FontStyle.Normal, textAlign = TextAlign.Start)
+val TopBarTitleStyle = TextHeadStyle.copy(fontSize = 18.sp, fontStyle = FontStyle.Normal)
 val MenuItemTextStyle = TextStyle.copy(textAlign = TextAlign.Start, fontSize = 16.sp)
 val MenuSectionTextStyle = MenuItemTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MenuMutedColor)
 
@@ -142,6 +143,10 @@ object AppDimens {
     val MenuItemSpacing = 6.dp
     val MenuIconSize = 24.dp
     val MenuSectionSpacing = 16.dp
+    val MenuHeaderHeight = 64.dp
+    val MenuTouchSize = 48.dp
+    val TopBarHeight = 56.dp
+    val TopBarIconSize = 28.dp
 }
 // Стилизация полей ввода
 @Composable
