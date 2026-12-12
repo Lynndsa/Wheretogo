@@ -1,5 +1,6 @@
 package com.example.wheretogo.ui.routes
 
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,24 +16,22 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DirectionsWalk
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.DirectionsWalk
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,30 +40,26 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.os.ConfigurationCompat
 import com.example.wheretogo.BuildConfig
 import com.example.wheretogo.data.repository.RoutePoint
 import com.example.wheretogo.data.repository.WalkingRoute
-import kotlinx.coroutines.CancellationException
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.core.os.ConfigurationCompat
-import androidx.compose.runtime.mutableIntStateOf
-import android.util.Log
-import retrofit2.HttpException
-import java.util.Locale
 import com.example.wheretogo.ui.map.MapLibreView
-import com.example.wheretogo.ui.theme.BackgroundColor
-import com.example.wheretogo.ui.theme.ButtonColor
+import com.example.wheretogo.ui.theme.*
+import java.util.Locale
+import kotlinx.coroutines.CancellationException
+import retrofit2.HttpException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -175,9 +170,9 @@ fun RouteDetailScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    if (editing) Text("Редактирование", color = ButtonColor, fontSize = 12.sp)
+                    if (editing) Text("Редактирование", color = ButtonColor, style = RouteCaptionStyle)
                     Text(route.title, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        fontSize = 22.sp, fontWeight = FontWeight.Bold, color = ButtonColor)
+                        style = RouteHeadingStyle, color = ButtonColor)
                 }
                 if (editing) {
                     IconButton(onClick = { editing = false }, enabled = !optimizing) {
@@ -196,8 +191,8 @@ fun RouteDetailScreen(
                                 leadingIcon = { Icon(Icons.Default.Route, null) },
                                 enabled = !optimizing && !routingLoading && complete && walkingRoute != null && coordinates.size in 3..50,
                                 onClick = { menuExpanded = false; routesViewModel.optimizeRoute(routeId) })
-                            DropdownMenuItem(text = { Text("Удалить маршрут", color = Color.Red) },
-                                leadingIcon = { Icon(Icons.Default.Delete, null, tint = Color.Red) },
+                            DropdownMenuItem(text = { Text("Удалить маршрут", color = ErrorColor) },
+                                leadingIcon = { Icon(Icons.Default.Delete, null, tint = ErrorColor) },
                                 onClick = { menuExpanded = false; confirmDelete = true })
                         }
                     }
@@ -209,8 +204,8 @@ fun RouteDetailScreen(
             if (actionError != null) {
                 Text(
                     text = actionError,
-                    color = Color.Red,
-                    fontSize = 14.sp,
+                    color = ErrorColor,
+                    style = RouteDescriptionStyle,
                     modifier = Modifier.padding(bottom = 8.dp)
                 )
             }
@@ -219,7 +214,7 @@ fun RouteDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1.3f)
-                    .clip(RoundedCornerShape(20.dp))
+                    .clip(AppShapes.Card)
             ) {
                 MapLibreView(
                     modifier = Modifier.fillMaxSize(),
@@ -231,37 +226,37 @@ fun RouteDetailScreen(
             }
 
             when {
-                !complete -> Text("Ожидание координат мест или координаты отсутствуют", color = ButtonColor, fontSize = 13.sp)
+                !complete -> Text("Ожидание координат мест или координаты отсутствуют", color = ButtonColor, style = RouteMetaStyle)
                 routingLoading -> Text("Построение маршрута…", color = ButtonColor)
                 routingError != null -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(routingError.orEmpty(), modifier = Modifier.weight(1f), color = Color.Red, fontSize = 13.sp)
+                    Text(routingError.orEmpty(), modifier = Modifier.weight(1f), color = ErrorColor, style = RouteMetaStyle)
                     TextButton(onClick = { retry++ }) { Text("Повторить") }
                 }
                 walkingRoute != null -> walkingRoute?.let { result ->
                     val minutes = kotlin.math.ceil(result.durationSeconds / 60).toInt()
                     val duration = if (minutes >= 60) "${minutes / 60} ч ${minutes % 60} мин" else "$minutes мин"
                     Card(modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        colors = CardDefaults.cardColors(containerColor = Color.White),
-                        shape = RoundedCornerShape(14.dp)) {
+                        colors = CardDefaults.cardColors(containerColor = SurfaceColor),
+                        shape = AppShapes.Card) {
                         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(Icons.Default.DirectionsWalk, null, tint = ButtonColor)
-                                Text(String.format(locale, "%.1f км", result.distanceMeters / 1000), color = ButtonColor, fontWeight = FontWeight.Bold)
-                                Text("Расстояние", color = ButtonColor, fontSize = 12.sp)
+                                Text(String.format(locale, "%.1f км", result.distanceMeters / 1000), color = ButtonColor, style = RouteTitleStyle)
+                                Text("Расстояние", color = ButtonColor, style = RouteCaptionStyle)
                             }
                             Box(Modifier.width(1.dp).height(40.dp).background(ButtonColor.copy(alpha = 0.15f)))
                             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Icon(Icons.Default.Schedule, null, tint = ButtonColor)
-                                Text(duration, color = ButtonColor, fontWeight = FontWeight.Bold)
-                                Text("Пешком", color = ButtonColor, fontSize = 12.sp)
+                                Text(duration, color = ButtonColor, style = RouteTitleStyle)
+                                Text("Пешком", color = ButtonColor, style = RouteCaptionStyle)
                             }
                         }
                     }
                 }
             }
-            if (optimizing) Text("Оптимизация маршрута…", color = ButtonColor, fontSize = 13.sp)
+            if (optimizing) Text("Оптимизация маршрута…", color = ButtonColor, style = RouteMetaStyle)
             routesViewModel.optimizationMessage?.let {
-                Text(it, color = ButtonColor, fontSize = 13.sp)
+                Text(it, color = ButtonColor, style = RouteMetaStyle)
             }
             Spacer(Modifier.height(16.dp))
 
@@ -273,15 +268,14 @@ fun RouteDetailScreen(
                 Text(
                     text = "Места маршрута · ${routePlaces.size}",
                     modifier = Modifier.weight(1f).padding(end = 8.dp),
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = RouteTitleStyle,
                     color = ButtonColor
                 )
 
                 if (editing) {
                     IconButton(enabled = !optimizing, onClick = { showAddPlaceDialog = true },
                         modifier = Modifier.size(40.dp).background(ButtonColor, CircleShape)) {
-                        Icon(Icons.Default.Add, "Добавить место", tint = Color.White)
+                        Icon(Icons.Default.Add, "Добавить место", tint = SurfaceColor)
                     }
                 }
 
@@ -296,7 +290,7 @@ fun RouteDetailScreen(
                         .fillMaxWidth(),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("В этом маршруте пока нет мест", color = ButtonColor, fontSize = 15.sp)
+                    Text("В этом маршруте пока нет мест", color = ButtonColor, style = RouteDescriptionStyle)
                 }
             } else {
                 LazyColumn(
@@ -308,8 +302,8 @@ fun RouteDetailScreen(
                     itemsIndexed(routePlaces, key = { _, item -> item.first }) { index, (placeId, placeName) ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            colors = CardDefaults.cardColors(containerColor = Color.White)
+                            shape = AppShapes.Card,
+                            colors = CardDefaults.cardColors(containerColor = SurfaceColor)
                         ) {
                             Row(
                                 modifier = Modifier
@@ -326,15 +320,14 @@ fun RouteDetailScreen(
                                 ) {
                                     Text(
                                         text = (index + 1).toString(),
-                                        color = Color.White,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 14.sp
+                                        color = SurfaceColor,
+                                        style = RouteStopStyle
                                     )
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Text(
                                     text = placeName,
-                                    fontSize = 14.sp,
+                                    style = RouteDescriptionStyle,
                                     color = ButtonColor,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -349,7 +342,7 @@ fun RouteDetailScreen(
                                     Icon(
                                         imageVector = if (editing) Icons.Default.Delete else Icons.Default.Visibility,
                                         contentDescription = if (editing) "Удалить из маршрута" else "Информация о месте",
-                                        tint = if (editing) Color(0xFFE53935) else ButtonColor
+                                        tint = if (editing) ErrorColor else ButtonColor
                                     )
                                 }
                             }
@@ -365,7 +358,7 @@ fun RouteDetailScreen(
         AlertDialog(onDismissRequest = { confirmDelete = false },
             title = { Text("Удалить маршрут?") },
             text = { Text("Маршрут будет удалён. Сами достопримечательности останутся в приложении.") },
-            confirmButton = { TextButton(onClick = { confirmDelete = false; routesViewModel.deleteRoute(route.id); onBackClick() }) { Text("Удалить", color = Color.Red) } },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; routesViewModel.deleteRoute(route.id); onBackClick() }) { Text("Удалить", color = ErrorColor) } },
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Отмена") } })
     }
     selectedPlaceId?.let { id ->

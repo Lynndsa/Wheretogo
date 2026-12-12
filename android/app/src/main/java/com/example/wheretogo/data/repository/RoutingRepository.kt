@@ -7,6 +7,7 @@ import kotlinx.coroutines.withContext
 import com.example.wheretogo.data.remote.RoutingClient
 import com.example.wheretogo.data.remote.RoutingRequest
 
+/** В запросах маршрутизации долгота идёт перед широтой. */
 data class RoutePoint(val longitude: Double, val latitude: Double)
 data class WalkingRoute(val points: List<RoutePoint>, val distanceMeters: Double, val durationSeconds: Double)
 

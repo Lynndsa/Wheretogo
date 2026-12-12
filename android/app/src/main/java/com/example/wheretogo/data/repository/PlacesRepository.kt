@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** Карта и список достопримечательностей наблюдают за общим каталогом мест. */
 object PlacesRepository {
 
     private val _places =

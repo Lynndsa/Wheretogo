@@ -1,28 +1,19 @@
 package com.example.wheretogo.ui.routes
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.text.style.TextAlign
-import com.example.wheretogo.ui.theme.ButtonColor
-import com.example.wheretogo.ui.theme.TextStyle
-import com.example.wheretogo.ui.theme.AppDimens
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.wheretogo.ui.theme.RouteCardColor
-import com.example.wheretogo.ui.theme.RouteCardSelectedColor
-import com.example.wheretogo.ui.theme.BackgroundColor
-import com.example.wheretogo.ui.theme.ButtonTextStyle
-import com.example.wheretogo.ui.theme.InputFieldShape
-import com.example.wheretogo.ui.theme.TextLabelStyle
-import com.example.wheretogo.ui.theme.primaryButtonColors
+import com.example.wheretogo.ui.theme.*
 
+/** Из карточки места можно выбрать маршрут или создать новый с этим местом. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddToRouteBottomSheet(
@@ -57,7 +48,7 @@ fun AddToRouteBottomSheet(
         ) {
             Text(
                 if (creating) "Создание маршрута" else "Добавить в маршрут",
-                style = TextLabelStyle.copy(textAlign = TextAlign.Center),
+                style = RouteEmptyTitleStyle,
                 modifier = Modifier.fillMaxWidth()
             )
             if (creating) {
@@ -67,15 +58,7 @@ fun AddToRouteBottomSheet(
                     label = { Text("Название маршрута", style = TextStyle) },
                     textStyle = TextStyle,
                     shape = InputFieldShape,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = ButtonColor,
-                        unfocusedBorderColor = ButtonColor.copy(alpha = 0.6f),
-                        focusedLabelColor = ButtonColor,
-                        unfocusedLabelColor = ButtonColor,
-                        focusedTextColor = ButtonColor,
-                        unfocusedTextColor = ButtonColor,
-                        cursorColor = ButtonColor
-                    ),
+                    colors = customTextFieldColors(),
                     singleLine = true,
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth()
@@ -86,11 +69,11 @@ fun AddToRouteBottomSheet(
                     },
                     enabled = name.isNotBlank() && !busy,
                     colors = primaryButtonColors(),
-                    shape = InputFieldShape,
+                    shape = AppShapes.Button,
                     modifier = Modifier.fillMaxWidth().height(AppDimens.ButtonHeight)
                 ) { Text("Создать маршрут", style = ButtonTextStyle) }
                 TextButton(onClick = { creating = false; viewModel.clearActionError() }, enabled = !busy, modifier = Modifier.align(Alignment.CenterHorizontally), colors = ButtonDefaults.textButtonColors(contentColor = ButtonColor)) {
-                    Text("← Назад к списку", style = TextStyle.copy(color = ButtonColor))
+                    Text("← Назад к списку", style = MenuItemTextStyle)
                 }
             } else {
                 when {
@@ -114,18 +97,18 @@ fun AddToRouteBottomSheet(
                                     modifier = Modifier.fillMaxWidth().clickable(enabled = !busy && !alreadyAdded) {
                                         viewModel.addPlace(route.id, placeId, onDismiss)
                                     },
-                                    shape = RoundedCornerShape(16.dp),
+                                    shape = AppShapes.Card,
                                     colors = CardDefaults.cardColors(containerColor = if (route.isSelected) RouteCardSelectedColor else RouteCardColor),
                                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                                 ) {
                                     Column(Modifier.fillMaxWidth().padding(12.dp)) {
-                                        Text(route.title, style = TextStyle.copy(color = ButtonColor, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
+                                        Text(route.title, style = RouteTitleStyle)
                                         Spacer(Modifier.height(4.dp))
-                                        Text("Мест: ${route.placeIds.size}", style = TextStyle.copy(color = ButtonColor, fontStyle = androidx.compose.ui.text.font.FontStyle.Italic))
+                                        Text("Мест: ${route.placeIds.size}", style = RouteMetaStyle)
                                     }
                                 }
                                 if (alreadyAdded) {
-                                    Text("✓ Уже в маршруте", style = TextStyle.copy(color = ButtonColor), modifier = Modifier.padding(start = 12.dp, top = 4.dp))
+                                    Text("✓ Уже в маршруте", style = MenuItemTextStyle, modifier = Modifier.padding(start = 12.dp, top = 4.dp))
                                 }
                             }
                         }
@@ -135,7 +118,7 @@ fun AddToRouteBottomSheet(
                     onClick = { creating = true; viewModel.clearActionError() },
                     enabled = !busy,
                     colors = primaryButtonColors(),
-                    shape = InputFieldShape,
+                    shape = AppShapes.Button,
                     modifier = Modifier.fillMaxWidth().height(AppDimens.ButtonHeight)
                 ) { Text("+ Добавить маршрут", style = ButtonTextStyle) }
             }

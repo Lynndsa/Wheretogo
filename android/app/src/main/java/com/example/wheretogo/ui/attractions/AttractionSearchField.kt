@@ -1,16 +1,15 @@
 package com.example.wheretogo.ui.attractions
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import com.example.wheretogo.ui.theme.ButtonColor
+import com.example.wheretogo.ui.theme.*
 
+/** Запрос хранится на экране, поэтому очистка сразу обновляет и список мест. */
 @Composable
 fun AttractionSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     OutlinedTextField(
@@ -25,7 +24,7 @@ fun AttractionSearchField(query: String, onQueryChange: (String) -> Unit, modifi
             }
         },
         singleLine = true,
-        shape = RoundedCornerShape(14.dp),
-        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = ButtonColor, unfocusedBorderColor = ButtonColor)
+        shape = AppShapes.InputField,
+        colors = customTextFieldColors()
     )
 }

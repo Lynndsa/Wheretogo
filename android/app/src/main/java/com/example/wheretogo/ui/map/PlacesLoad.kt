@@ -6,6 +6,7 @@ import com.google.gson.JsonParseException
 import java.io.IOException
 import kotlin.coroutines.cancellation.CancellationException
 
+/** Результат загрузки позволяет отличить пустой каталог от ошибки запроса. */
 internal data class PlacesLoad(
     val places: List<PlaceItem>,
     val error: String? = null,

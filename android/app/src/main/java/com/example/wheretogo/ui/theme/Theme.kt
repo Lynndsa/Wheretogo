@@ -135,6 +135,8 @@ val MenuItemTextStyle = TextStyle.copy(textAlign = TextAlign.Start, fontSize = 1
 val MenuSectionTextStyle = MenuItemTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MenuMutedColor)
 
 object AppDimens {
+    val WelcomeLogoSize = 350.dp
+    val WelcomeSpacing = 24.dp
     // Размеры экранов авторизации.
     val AuthPadding = 20.dp
     val AuthSpacing = 16.dp
@@ -288,3 +290,13 @@ val AuthSubtitleStyle = ProfileMutedStyle.copy(textAlign = TextAlign.Center)
 val AuthFieldStyle = ProfileLabelStyle
 val AuthLinkStyle = ProfileSectionStyle.copy(textAlign = TextAlign.Center)
 val AuthErrorStyle = exceptionTypeErrorStyle.copy(fontStyle = FontStyle.Normal, fontWeight = FontWeight.Normal)
+
+// Стартовый экран, заголовки маршрутов и подписи плеера.
+val WelcomeCaptionStyle = TextHeadStyle.copy(
+    fontSize = 20.sp, lineHeight = 26.sp, textAlign = TextAlign.Center
+)
+val RouteHeadingStyle = RouteTitleStyle.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+val RouteStopStyle = RouteDescriptionStyle.copy(fontWeight = FontWeight.SemiBold)
+val RouteCaptionStyle = RouteMetaStyle.copy(fontSize = 12.sp, lineHeight = 16.sp)
+val PhotoFallbackStyle = RouteCaptionStyle.copy(fontSize = 10.sp, lineHeight = 12.sp)
+val AudioTitleStyle = AttractionTitleStyle.copy(fontWeight = FontWeight.Bold)

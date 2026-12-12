@@ -46,16 +46,16 @@ private const val ROUTE_ATTRACTION_DETAILS = "route_attraction/{placeId}"
 // Определяем заголовок верхней панели по текущему маршруту.
 private fun getScreenTitle(route: String?): String {
     return when {
-        route == ROUTE_ATTRACTION_DETAILS -> "ДОСТОПРИМЕЧАТЕЛЬНОСТЬ"
-        route == Destination.Profile.route -> "ПРОФИЛЬ"
-        route == Destination.Map.route -> "КАРТА"
-        route == Destination.Places.route || route == Destination.AttractionDetails.route -> "ДОСТОПРИМЕЧАТЕЛЬНОСТИ"
-        route == Destination.Wishlist.route -> "ИЗБРАННОЕ"
-        route == Destination.MyRoutes.route -> "МОИ МАРШРУТЫ"
-        route == Destination.ReadyRoutes.route -> "ГОТОВЫЕ МАРШРУТЫ"
-        route == Destination.Settings.route -> "НАСТРОЙКИ"
-        route == Destination.AddRoute.route -> "ДОБАВИТЬ МАРШРУТ"
-        route?.startsWith("route_details/") == true -> "МАРШРУТ"
+        route == ROUTE_ATTRACTION_DETAILS -> "Достопримечательность"
+        route == Destination.Profile.route -> "Профиль"
+        route == Destination.Map.route -> "Карта"
+        route == Destination.Places.route || route == Destination.AttractionDetails.route -> "Достопримечательности"
+        route == Destination.Wishlist.route -> "Избранное"
+        route == Destination.MyRoutes.route -> "Мои маршруты"
+        route == Destination.ReadyRoutes.route -> "Готовые маршруты"
+        route == Destination.Settings.route -> "Настройки"
+        route == Destination.AddRoute.route -> "Добавить маршрут"
+        route?.startsWith("route_details/") == true -> "Маршрут"
         else -> ""
     }
 }

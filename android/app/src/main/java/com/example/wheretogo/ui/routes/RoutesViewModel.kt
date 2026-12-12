@@ -43,6 +43,14 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
     var errorMessage by mutableStateOf<String?>(null)
         private set
 
+    // Детали закрываются сразу после подтверждения. Ошибку показываем в списке.
+    var deletionError by mutableStateOf<String?>(null)
+        private set
+
+    fun dismissDeletionError() {
+        deletionError = null
+    }
+
     /** Ошибка последнего действия */
     var actionError by mutableStateOf<String?>(null)
         private set
@@ -97,6 +105,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                     routes = emptyList()
                     errorMessage = null
                     actionError = null
+                    deletionError = null
 
                     if (id != null) {
                         loadRoutes()
@@ -206,46 +215,34 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
 
     fun deleteRoute(idRoute: Int) {
         val uid = userId ?: return
-
-        val previous = routeResponses
-
-        // Оптимистично убираем маршрут с экрана
-        routeResponses = routeResponses.filterNot {
-            it.idRoute == idRoute
-        }
-
+        val index = routeResponses.indexOfFirst { it.idRoute == idRoute }
+        if (index < 0) return
+        val deleted = routeResponses[index]
+        deletionError = null
+        routeResponses = routeResponses.filterNot { it.idRoute == idRoute }
         updateRouteData()
 
         viewModelScope.launch {
-            try {
-                val response = api.deleteRoute(idRoute, uid)
-
-                if (userId != uid) return@launch
-
-                if (!response.isSuccessful) {
-                    Log.e(
-                        "ROUTE_ERROR",
-                        "Удаление: HTTP ${response.code()}"
-                    )
-
-                    routeResponses = previous
-                    updateRouteData()
-
-                    actionError = "Не удалось удалить маршрут"
-                }
-
+            val failure = try {
+                if (api.deleteRoute(idRoute, uid).isSuccessful) null
+                else "Не удалось удалить маршрут"
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.e("ROUTE_ERROR", "Удаление маршрута", e)
-
-                if (userId == uid) {
-                    routeResponses = previous
-                    updateRouteData()
-
-                    actionError = "Нет соединения с сервером"
-                }
+                "Нет соединения с сервером"
             }
+            if (userId != uid) return@launch
+            // Сохраняем изменения других маршрутов, сделанные во время запроса.
+            if (failure != null && routeResponses.none { it.idRoute == idRoute }) {
+                routeResponses = routeResponses.toMutableList().apply {
+                    add(index.coerceAtMost(size), deleted)
+                }
+            } else if (failure == null) {
+                routeResponses = routeResponses.filterNot { it.idRoute == idRoute }
+            }
+            updateRouteData()
+            deletionError = failure
         }
     }
 
