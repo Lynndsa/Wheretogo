@@ -249,8 +249,12 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    fun addPlace(idRoute: Int, idCustomPlace: Long) {
-        mutate { uid ->
+    fun addPlace(
+        idRoute: Int,
+        idCustomPlace: Long,
+        onSuccess: () -> Unit = {}
+    ) {
+        mutate(onSuccess) { uid ->
             api.addPlaceToRoute(idRoute, idCustomPlace, uid)
         }
     }
@@ -336,10 +340,14 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
      * Общий шаблон выполнения запросов.
      * При успехе перезагружаем только маршруты.
      */
+    var isMutating by mutableStateOf(false)
+        private set
+
     private fun mutate(
         onSuccess: () -> Unit = {},
         request: suspend (Long) -> Response<*>
     ) {
+        if (isMutating) return
         val uid = userId ?: run {
             Log.e(
                 "ROUTE_ERROR",
@@ -350,6 +358,8 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
             return
         }
 
+        actionError = null
+        isMutating = true
         viewModelScope.launch {
             try {
                 val response = request(uid)
@@ -387,6 +397,8 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                 if (userId == uid) {
                     actionError = "Нет соединения с сервером"
                 }
+            } finally {
+                isMutating = false
             }
         }
     }

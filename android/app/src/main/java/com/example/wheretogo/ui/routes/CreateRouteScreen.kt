@@ -3,7 +3,6 @@ package com.example.wheretogo.ui.routes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +19,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.wheretogo.ui.theme.BackgroundColor
 import com.example.wheretogo.ui.theme.ButtonColor
+import com.example.wheretogo.ui.theme.ButtonTextStyle
+import com.example.wheretogo.ui.theme.InputFieldShape
+import com.example.wheretogo.ui.theme.AppDimens
+import com.example.wheretogo.ui.theme.primaryButtonColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,7 +55,7 @@ fun CreateRouteScreen(
 ) {
     var name by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
-    var isPublic by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
     var selectedPlaceIds by remember { mutableStateOf(setOf<Long>()) }
 
     LaunchedEffect(Unit) {
@@ -56,6 +65,21 @@ fun CreateRouteScreen(
     }
 
     val allPlaces = routesViewModel.allPlaces
+    val filteredPlaces = remember(allPlaces, searchQuery) {
+        val query = searchQuery.trim()
+        if (query.isEmpty()) allPlaces else allPlaces.filter { place ->
+            place.name.orEmpty().contains(query, ignoreCase = true)
+        }
+    }
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = ButtonColor,
+        unfocusedBorderColor = ButtonColor.copy(alpha = 0.6f),
+        focusedLabelColor = ButtonColor,
+        unfocusedLabelColor = ButtonColor,
+        focusedTextColor = ButtonColor,
+        unfocusedTextColor = ButtonColor,
+        cursorColor = ButtonColor
+    )
     val actionError = routesViewModel.actionError
 
     Column(
@@ -79,7 +103,8 @@ fun CreateRouteScreen(
             label = { Text("Название маршрута") },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            shape = RoundedCornerShape(14.dp)
+            shape = InputFieldShape,
+            colors = fieldColors
         )
 
         Spacer(Modifier.height(12.dp))
@@ -89,22 +114,31 @@ fun CreateRouteScreen(
             onValueChange = { description = it },
             label = { Text("Описание") },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp)
+            shape = InputFieldShape,
+            colors = fieldColors
         )
 
         Spacer(Modifier.height(12.dp))
 
-        Row(
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            placeholder = { Text("Поиск достопримечательностей", fontSize = 14.sp, color = ButtonColor) },
+            leadingIcon = {
+                Icon(Icons.Default.Search, contentDescription = null, tint = ButtonColor)
+            },
+            trailingIcon = {
+                if (searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { searchQuery = "" }) {
+                        Icon(Icons.Default.Close, contentDescription = "Очистить поиск", tint = ButtonColor)
+                    }
+                }
+            },
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Публичный маршрут", color = ButtonColor, fontSize = 16.sp)
-            Switch(
-                checked = isPublic,
-                onCheckedChange = { isPublic = it }
-            )
-        }
+            singleLine = true,
+            shape = InputFieldShape,
+            colors = fieldColors
+        )
 
         Spacer(Modifier.height(16.dp))
 
@@ -132,7 +166,16 @@ fun CreateRouteScreen(
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(allPlaces, key = { it.id }) { place ->
+            if (filteredPlaces.isEmpty() && searchQuery.isNotBlank()) {
+                item {
+                    Text(
+                        text = "Ничего не найдено",
+                        color = ButtonColor,
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                }
+            }
+            items(filteredPlaces, key = { it.id }) { place ->
                 val isSelected = place.id in selectedPlaceIds
                 Card(
                     modifier = Modifier
@@ -164,6 +207,11 @@ fun CreateRouteScreen(
                         )
                         Checkbox(
                             checked = isSelected,
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = ButtonColor,
+                                uncheckedColor = ButtonColor,
+                                checkmarkColor = Color.White
+                            ),
                             onCheckedChange = { checked ->
                                 selectedPlaceIds = if (checked) {
                                     selectedPlaceIds + place.id
@@ -185,16 +233,18 @@ fun CreateRouteScreen(
                     routesViewModel.createRoute(
                         name = name,
                         description = description.ifBlank { null },
-                        isPublic = isPublic,
+                        isPublic = false,
                         placeIds = selectedPlaceIds.toList(),
                         onSuccess = onRouteCreated
                     )
                 }
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(AppDimens.ButtonHeight),
+            colors = primaryButtonColors(),
+            shape = InputFieldShape,
             enabled = name.isNotBlank()
         ) {
-            Text("Создать")
+            Text("Создать маршрут", style = ButtonTextStyle.copy(fontSize = 16.sp))
         }
     }
 }
