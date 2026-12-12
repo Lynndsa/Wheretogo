@@ -31,6 +31,7 @@ import com.example.wheretogo.ui.attractions.AttractionsListScreen
 import com.example.wheretogo.ui.attractions.AttractionsViewModel
 import com.example.wheretogo.ui.map.MapWindow
 import com.example.wheretogo.ui.profile.ProfileScreen
+import com.example.wheretogo.ui.routes.AddToRouteBottomSheet
 import com.example.wheretogo.ui.routes.CreateRouteScreen
 import com.example.wheretogo.ui.routes.RouteDetailScreen
 import com.example.wheretogo.ui.routes.RouteListScreen
@@ -241,11 +242,23 @@ fun AppNavHost(
 
                     when {
                         attraction != null -> {
+                            var showRouteSheet by remember(attraction.id) { mutableStateOf(false) }
                             AttractionScreen(
                                 attraction = attraction,
                                 isFavorite = attractionsViewModel.isFavorite(attraction),
-                                onFavoriteClick = { attractionsViewModel.toggleFavorite(attraction) }
+                                onFavoriteClick = { attractionsViewModel.toggleFavorite(attraction) },
+                                onAddToRouteClick = {
+                                    routeViewModel.clearActionError()
+                                    showRouteSheet = true
+                                }
                             )
+                            if (showRouteSheet) {
+                                AddToRouteBottomSheet(
+                                    placeId = attraction.id,
+                                    viewModel = routeViewModel,
+                                    onDismiss = { showRouteSheet = false }
+                                )
+                            }
                         }
 
                         isLoading -> {
