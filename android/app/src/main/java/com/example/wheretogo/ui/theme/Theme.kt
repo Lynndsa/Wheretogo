@@ -123,11 +123,28 @@ object AppElevation {
 }
 
 val MenuTitleStyle = TextHeadStyle.copy(fontSize = 24.sp, fontStyle = FontStyle.Normal, textAlign = TextAlign.Start)
-val TopBarTitleStyle = TextHeadStyle.copy(fontSize = 18.sp, fontStyle = FontStyle.Normal)
+// Заголовок верхней панели: обычный регистр, выравнивание слева.
+val TopBarTitleStyle = TextHeadStyle.copy(
+    fontSize = 18.sp,
+    lineHeight = 22.sp,
+    fontStyle = FontStyle.Normal,
+    fontWeight = FontWeight.SemiBold,
+    textAlign = TextAlign.Start
+)
 val MenuItemTextStyle = TextStyle.copy(textAlign = TextAlign.Start, fontSize = 16.sp)
 val MenuSectionTextStyle = MenuItemTextStyle.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium, color = MenuMutedColor)
 
 object AppDimens {
+    // Размеры экранов авторизации.
+    val AuthPadding = 20.dp
+    val AuthSpacing = 16.dp
+    val AuthSmallSpacing = 8.dp
+    val AuthLogoSize = 76.dp
+    val AuthCompactLogoSize = 56.dp
+    val AuthIconSize = 32.dp
+    val AuthButtonHeight = 52.dp
+    val AuthProgressSize = 24.dp
+
     // Размеры каталога и страницы достопримечательности
     val AttractionPadding = 16.dp
     val AttractionSpacing = 12.dp
@@ -155,8 +172,10 @@ object AppDimens {
     val MenuSectionSpacing = 16.dp
     val MenuHeaderHeight = 64.dp
     val MenuTouchSize = 48.dp
-    val TopBarHeight = 56.dp
-    val TopBarIconSize = 28.dp
+    val TopBarHeight = 64.dp
+    val TopBarHorizontalPadding = 16.dp
+    val TopBarSpacing = 12.dp
+    val TopBarIconSize = 24.dp
 
     // Размеры карточек и списка маршрутов
     val RouteListPadding = 16.dp
@@ -261,3 +280,11 @@ val AttractionBodyStyle = RouteDescriptionStyle.copy(fontSize = 16.sp, lineHeigh
 val AttractionMetaStyle = RouteMetaStyle
 val AttractionSectionStyle = RouteTitleStyle
 val AttractionActionStyle = ProfileButtonStyle
+
+// Общая типографика входа и регистрации.
+val AuthBrandStyle = MenuTitleStyle.copy(fontSize = 28.sp, textAlign = TextAlign.Center)
+val AuthTitleStyle = MenuTitleStyle.copy(fontSize = 22.sp)
+val AuthSubtitleStyle = ProfileMutedStyle.copy(textAlign = TextAlign.Center)
+val AuthFieldStyle = ProfileLabelStyle
+val AuthLinkStyle = ProfileSectionStyle.copy(textAlign = TextAlign.Center)
+val AuthErrorStyle = exceptionTypeErrorStyle.copy(fontStyle = FontStyle.Normal, fontWeight = FontWeight.Normal)

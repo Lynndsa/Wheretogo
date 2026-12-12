@@ -1,9 +1,10 @@
 package com.example.wheretogo.ui.navigation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
@@ -16,27 +17,53 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.wheretogo.ui.theme.AppDimens
+import com.example.wheretogo.ui.theme.AppShapes
 import com.example.wheretogo.ui.theme.BackgroundColor
 import com.example.wheretogo.ui.theme.ButtonColor
+import com.example.wheretogo.ui.theme.RouteCardColor
 import com.example.wheretogo.ui.theme.TopBarTitleStyle
+import java.util.Locale
 
-// Общая верхняя панель авторизованных экранов.
+/** Общая верхняя панель авторизованных экранов. */
 @Composable
 fun AppTopBar(title: String, onMenuClick: () -> Unit) {
-    Box(
-        modifier = Modifier.fillMaxWidth().height(AppDimens.TopBarHeight)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = AppDimens.TopBarHeight)
             .background(BackgroundColor)
+            .padding(horizontal = AppDimens.TopBarHorizontalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(AppDimens.TopBarSpacing)
     ) {
-        // Кнопка открытия бокового меню.
-        IconButton(onClick = onMenuClick, modifier = Modifier.align(Alignment.CenterStart)
-            .size(AppDimens.MenuTouchSize)) {
-            Icon(Icons.Default.Menu, "Меню", tint = ButtonColor,
-                modifier = Modifier.size(AppDimens.TopBarIconSize))
+        // Кнопка бокового меню на фирменной светло-зелёной подложке.
+        IconButton(
+            onClick = onMenuClick,
+            modifier = Modifier
+                .size(AppDimens.MenuTouchSize)
+                .background(RouteCardColor, AppShapes.MenuItem)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Menu,
+                contentDescription = "Меню",
+                tint = ButtonColor,
+                modifier = Modifier.size(AppDimens.TopBarIconSize)
+            )
         }
-        // Заголовок центрируется, а боковые отступы защищают его от наложения на кнопку.
-        Text(title, style = TopBarTitleStyle, maxLines = 2,
+
+        // Старые заголовки из навигации переводим из верхнего регистра.
+        // Заголовки в обычном регистре оставляем без изменений.
+        val displayTitle = if (title == title.uppercase(Locale.ROOT)) {
+            title.lowercase(Locale.ROOT).replaceFirstChar { it.titlecase(Locale.ROOT) }
+        } else {
+            title
+        }
+        Text(
+            text = displayTitle,
+            style = TopBarTitleStyle,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.align(Alignment.Center)
-                .padding(horizontal = AppDimens.MenuTouchSize))
+            modifier = Modifier.weight(1f)
+        )
     }
 }
