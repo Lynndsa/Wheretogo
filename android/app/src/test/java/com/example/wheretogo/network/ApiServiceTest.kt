@@ -4,6 +4,7 @@ import com.example.wheretogo.data.remote.ApiService
 import com.example.wheretogo.data.remote.RetrofitClient
 import com.example.wheretogo.data.remote.TestRequest
 import com.example.wheretogo.data.remote.TestResponse
+import com.example.wheretogo.ui.routes.loadReadyRoutes
 import com.google.gson.Gson
 import kotlinx.coroutines.test.runTest
 import okhttp3.mockwebserver.MockResponse
@@ -77,5 +78,43 @@ class ApiServiceTest {
         val result = runCatching { api.sendTestData(TestRequest("t", "m")) }
 
         assertTrue(result.isFailure)
+    }
+
+    @Test fun `готовые маршруты загружаются без userId и сохраняют порядок остановок`() = runTest {
+        server.enqueue(MockResponse().setBody("""
+            [
+              {"idRoute":1,"name":"Личный","publicRoute":false,"places":[]},
+              {"idRoute":2,"name":"Старый город","publicRoute":true,"description":"На полдня",
+               "places":[{"idCustomPlace":5,"position":2},{"idCustomPlace":8,"position":1}]}
+            ]
+        """.trimIndent()))
+        val route = loadReadyRoutes(api).single()
+        val request = server.takeRequest()
+        assertEquals("GET", request.method)
+        assertEquals("/api/routes/public", request.path)
+        assertEquals(2, route.id)
+        assertEquals("Старый город", route.title)
+        assertEquals("На полдня", route.description)
+        assertEquals(listOf(8L, 5L), route.placeIds)
+    }
+
+    @Test fun `пустой каталог возвращает пустой список`() = runTest {
+        server.enqueue(MockResponse().setBody("[]"))
+        assertTrue(loadReadyRoutes(api).isEmpty())
+    }
+
+    @Test fun `готовый маршрут может не иметь описания и остановок`() = runTest {
+        server.enqueue(MockResponse().setBody(
+            """[{"idRoute":3,"name":"Парк","publicRoute":true,"description":null,"places":[]}]"""
+        ))
+        val route = loadReadyRoutes(api).single()
+        assertEquals("", route.description)
+        assertTrue(route.placeIds.isEmpty())
+    }
+
+    @Test fun `ошибка загрузки каталога отличается от пустого списка`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(503))
+        val error = runCatching { loadReadyRoutes(api) }.exceptionOrNull()
+        assertEquals(503, (error as? retrofit2.HttpException)?.code())
     }
 }
