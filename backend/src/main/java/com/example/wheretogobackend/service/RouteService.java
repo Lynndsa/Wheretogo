@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.List;
 
 
+/** Управляет маршрутами и проверяет права на просмотр и изменение. */
 @Service
 @RequiredArgsConstructor
 public class RouteService {
@@ -32,6 +33,7 @@ public class RouteService {
         route.setName(req.name());
         route.setDescription(req.description());
         route.setPublicRoute(Boolean.TRUE.equals(req.publicRoute()));
+        // Сначала получаем идентификатор маршрута, чтобы связать с ним остановки.
         route = routeRepository.save(route);
 
         if (req.placeIds() != null) {
@@ -53,6 +55,7 @@ public class RouteService {
     @Transactional(readOnly = true)
     public RouteResponse getById(Long userId, Integer idRoute) {
         RouteEntity route = findRoute(idRoute);
+        // Для просмотра закрытого маршрута требуется совпадение с владельцем.
         if (!route.getPublicRoute() && !route.getIdUser().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Нет доступа к маршруту");
         }
@@ -73,7 +76,7 @@ public class RouteService {
         routeRepository.delete(findOwnedRoute(userId, idRoute));
     }
 
-    // используется и RoutePlaceService, поэтому public
+    /** Проверяет право владельца на изменение или удаление даже для публичного маршрута. */
     public RouteEntity findOwnedRoute(Long userId, Integer idRoute) {
         RouteEntity route = findRoute(idRoute);
         if (!route.getIdUser().equals(userId)) {
@@ -83,6 +86,7 @@ public class RouteService {
     }
 
     public RouteResponse toResponse(RouteEntity r) {
+        // Порядок остановок берём из сохранённых позиций, а не из идентификаторов мест.
         List<RoutePlaceDto> places = routePlaceRepository
                 .findByIdIdRouteOrderByPositionAsc(r.getIdRoute()).stream()
                 .map(p -> new RoutePlaceDto(p.getId().getIdCustomPlace(), p.getPosition()))

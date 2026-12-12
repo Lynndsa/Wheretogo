@@ -4,9 +4,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.EmbeddedId;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
+import lombok.Getter;
 
 import java.time.LocalDateTime;
 
+/** Хранит отметку о прохождении маршрута пользователем и время её создания. */
+@Getter
 @Entity
 @Table(name = "completed_routes")
 public class CompletedRoute {
@@ -25,11 +28,4 @@ public class CompletedRoute {
         this.completedAt = LocalDateTime.now();
     }
 
-    public CompletedRouteId getId() {
-        return id;
-    }
-
-    public LocalDateTime getCompletedAt() {
-        return completedAt;
-    }
 }

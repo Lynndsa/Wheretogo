@@ -7,6 +7,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.nio.file.Path;
 
+/** Связывает URL с префиксом /audio/ с каталогом аудиогидов на сервере. */
 @Configuration
 public class AudioConfig implements WebMvcConfigurer {
 
@@ -23,6 +24,7 @@ public class AudioConfig implements WebMvcConfigurer {
                 .toUri()
                 .toString();
 
+        // Завершающий слеш нужен Spring для разрешения имён файлов относительно каталога.
         if (!location.endsWith("/")) {
             location += "/";
         }

@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
+/** Читает остановки по порядку и определяет последнюю позицию для добавления места. */
 public interface RoutePlaceRepository extends JpaRepository<RoutePlace, RoutePlaceId> {
 
     List<RoutePlace> findByIdIdRouteOrderByPositionAsc(Integer idRoute);
