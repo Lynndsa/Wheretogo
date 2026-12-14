@@ -54,7 +54,6 @@ private fun getScreenTitle(route: String?): String {
         route == Destination.Wishlist.route -> "Избранное"
         route == Destination.MyRoutes.route -> "Мои маршруты"
         route == Destination.ReadyRoutes.route -> "Готовые маршруты"
-        route == Destination.Settings.route -> "Настройки"
         route == Destination.AddRoute.route -> "Добавить маршрут"
         route?.startsWith("route_details/") == true -> "Маршрут"
         else -> ""
@@ -335,10 +334,6 @@ fun AppNavHost(
                     }
                 }
 
-                // Временная заглушка настроек.
-                composable(route = Destination.Settings.route) {
-                    Placeholder("Настройки")
-                }
 
                 // Создание маршрута с возвратом на предыдущий экран.
                 composable(route = Destination.AddRoute.route) {
