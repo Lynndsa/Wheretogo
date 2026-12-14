@@ -1,0 +1,6 @@
+<resources>
+    <color name="wtg_green">#325C45</color>
+    <style name="Theme.WhereToGo.Start" parent="Theme.WhereToGo">
+        <item name="android:windowBackground">@drawable/wtg_start</item>
+    </style>
+</resources>
