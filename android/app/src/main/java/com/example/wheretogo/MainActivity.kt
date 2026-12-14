@@ -38,6 +38,7 @@ import com.example.wheretogo.ui.theme.primaryButtonColors
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_WhereToGo)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {

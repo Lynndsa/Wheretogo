@@ -1,0 +1,4 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/wtg_green"/>
+    <item android:gravity="center" android:width="240dp" android:height="240dp" android:drawable="@drawable/wtg_pin"/>
+</layer-list>
