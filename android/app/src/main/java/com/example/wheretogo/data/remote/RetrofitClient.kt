@@ -8,6 +8,9 @@ import retrofit2.converter.scalars.ScalarsConverterFactory
 import java.util.concurrent.TimeUnit
 
 object RetrofitClient {
+
+    /*Для того чтобы определить адрес для локального тестирования, необходимо запустить cmd и ввести команду ipconfig.
+    * Там находим параметр "Адаптер беспроводной локальной сети Беспроводная сеть"*/
     // const val BASE_URL = "http://192.168.31.44:8080/"
     const val BASE_URL = "https://wheretogo-00tp.onrender.com/"
 
