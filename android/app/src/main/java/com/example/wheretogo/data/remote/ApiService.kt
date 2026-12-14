@@ -118,4 +118,20 @@ interface ApiService {
         @Query("userId") userId: Long,
         @Body orderedPlaceIds: List<Long>
     ): Response<RouteResponse>
+    // ---------- Пройденные маршруты ----------
+
+    @GET("api/completed-routes")
+    suspend fun getCompletedRouteIds(@Query("idUser") idUser: Long): Response<List<Int>>
+
+    @PUT("api/completed-routes/{idRoute}")
+    suspend fun completeRoute(
+        @Path("idRoute") idRoute: Int,
+        @Query("idUser") idUser: Long
+    ): Response<Unit>
+
+    @DELETE("api/completed-routes/{idRoute}")
+    suspend fun uncompleteRoute(
+        @Path("idRoute") idRoute: Int,
+        @Query("idUser") idUser: Long
+    ): Response<Unit>
 }

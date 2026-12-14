@@ -15,7 +15,7 @@ import com.example.wheretogo.ui.theme.*
 
 // Общая карточка маршрута: оформление берётся из темы приложения.
 @Composable
-fun RouteScreen(route: RouteData, modifier: Modifier = Modifier) {
+fun RouteScreen(route: RouteData, modifier: Modifier = Modifier, completed: Boolean = false) {
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = AppShapes.Card,
@@ -41,6 +41,9 @@ fun RouteScreen(route: RouteData, modifier: Modifier = Modifier) {
                 // Не показываем пустое описание и ограничиваем высоту длинного текста.
                 if (route.description.isNotBlank()) {
                     Text(route.description, style = RouteDescriptionStyle, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }
+                if (completed) {
+                    Text("✓ Маршрут пройден", color = ButtonColor, style = RouteMetaStyle)
                 }
                 Text("Мест: ${route.placeIds.size}", style = RouteMetaStyle)
             }
