@@ -7,6 +7,33 @@ plugins {
     alias(libs.plugins.detekt)
 }
 
+abstract class GuideAssets : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NAME_ONLY)
+    abstract val recordings: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @get:Inject
+    abstract val files: FileSystemOperations
+
+    @TaskAction
+    fun generate() {
+        files.sync {
+            from(recordings) { into("guides") }
+            into(output)
+        }
+    }
+}
+
+androidComponents.onVariants { variant ->
+    val audio = tasks.register<GuideAssets>("generate${variant.name.replaceFirstChar { it.uppercase() }}GuideAssets") {
+        recordings.from(rootProject.fileTree("../backend/audio") { include("id_custom_place=*.mp3") })
+    }
+    variant.sources.assets?.addGeneratedSourceDirectory(audio, GuideAssets::output)
+}
+
 android {
     namespace = "com.example.wheretogo"
 

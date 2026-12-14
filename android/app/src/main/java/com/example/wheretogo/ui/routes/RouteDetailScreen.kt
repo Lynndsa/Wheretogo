@@ -260,6 +260,17 @@ fun RouteDetailScreen(
                     }
                 }
             }
+            if (!editing && route.placeIds.isNotEmpty()) {
+                // Озвучка использует тот же порядок мест, что и карта.
+                if (mapPlaces.size == route.placeIds.size) {
+                    RouteAudioGuide(route.title, mapPlaces)
+                } else {
+                    Text("Ожидание описаний для аудиоэкскурсии", style = RouteMetaStyle)
+                }
+            }
+            if (!editing) {
+                RouteCompletionButton(route.id, routesViewModel)
+            }
             if (optimizing) Text("Оптимизация маршрута…", color = ButtonColor, style = RouteMetaStyle)
             if (!readOnly) routesViewModel.optimizationMessage?.let {
                 Text(it, color = ButtonColor, style = RouteMetaStyle)
@@ -390,5 +401,40 @@ fun RouteDetailScreen(
             onAddPlace = { place -> routesViewModel.addPlace(route.id, place.id) },
             onDismiss = { showAddPlaceDialog = false }
         )
+    }
+}
+
+
+/** Отметка прохождения доступна и для публичных маршрутов. */
+@Composable
+private fun RouteCompletionButton(routeId: Int, viewModel: RoutesViewModel) {
+    val known = viewModel.completedRouteIds != null
+    val completed = viewModel.isRouteCompleted(routeId)
+    val busy = viewModel.completionBusy
+    Column(Modifier.fillMaxWidth()) {
+        Button(
+            onClick = {
+                if (known) viewModel.toggleRouteCompleted(routeId)
+                else viewModel.loadCompletedRoutes()
+            },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            colors = primaryButtonColors(),
+            shape = AppShapes.Button
+        ) {
+            if (completed) {
+                Icon(Icons.Default.Check, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(when {
+                busy -> "Обновление статуса…"
+                !known -> "Загрузить статус прохождения"
+                completed -> "Маршрут пройден · Отменить"
+                else -> "Отметить пройденным"
+            })
+        }
+        viewModel.completionError?.let {
+            Text(it, color = ErrorColor, style = RouteMetaStyle)
+        }
     }
 }
