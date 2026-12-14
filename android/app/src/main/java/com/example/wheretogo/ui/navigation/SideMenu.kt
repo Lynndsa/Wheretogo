@@ -76,8 +76,6 @@ private val routeItems = listOf(
     MenuItemData("Готовые маршруты", Destination.ReadyRoutes.route, Icons.Default.Star),
     MenuItemData("Создать маршрут", Destination.AddRoute.route, Icons.Default.Add)
 )
-// Настройки размещаются отдельно внизу панели.
-private val settingsItem = MenuItemData("Настройки", Destination.Settings.route, Icons.Default.Settings)
 
 // Боковая панель поверх текущего экрана.
 @Composable
@@ -134,10 +132,6 @@ fun SideMenu(
                     MenuSection("ИССЛЕДУЙ ГОРОД", exploreItems, selectedRoute, onItemClick)
                     MenuSection("МАРШРУТЫ", routeItems, selectedRoute, onItemClick)
                 }
-                // Настройки остаются внизу независимо от прокрутки.
-                HorizontalDivider(color = MenuDividerColor)
-                MenuEntry(settingsItem, selectedRoute, onItemClick)
-                Spacer(Modifier.height(AppDimens.MenuItemSpacing))
             }
         }
     }
