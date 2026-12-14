@@ -2,6 +2,10 @@
 
 ## Быстрый старт
 
+**[WhereToGo v1.1.0 — аудиоэкскурсии и готовые маршруты](https://github.com/Lynndsa/Wheretogo/releases/tag/v1.1.0)** · [Последний релиз](https://github.com/Lynndsa/Wheretogo/releases/latest)
+
+Для установки на телефон откройте **Assets** и выберите файл с расширением **.apk**. Если доступны только архивы **Source code**, воспользуйтесь [инструкцией по сборке](docs/installation.md).
+
 - [Установка APK, сборка Android-клиента и запуск сервера](docs/installation.md)
 - [Руководство пользователя — от входа до первой прогулки](docs/usage.md)
 - [Проверка документации и чек-лист демонстрации](docs/documentation-audit.md)
