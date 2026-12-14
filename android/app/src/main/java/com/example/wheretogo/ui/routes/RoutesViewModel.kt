@@ -65,6 +65,62 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
     // ID текущего пользователя
     private var userId: Long? = null
 
+    // null означает, что статус ещё не получен с сервера.
+    var completedRouteIds by mutableStateOf<Set<Int>?>(null)
+        private set
+    var completionBusy by mutableStateOf(false)
+        private set
+    var completionError by mutableStateOf<String?>(null)
+        private set
+    private var completionSession = 0L
+
+    fun isRouteCompleted(idRoute: Int): Boolean = completedRouteIds?.contains(idRoute) == true
+
+    // Загружаем все отметки одним запросом, независимо от списка личных маршрутов.
+    fun loadCompletedRoutes() {
+        val uid = userId ?: return
+        if (completionBusy || completedRouteIds != null) return
+        updateCompletion {
+            val response = api.getCompletedRouteIds(uid)
+            if (!response.isSuccessful) throw retrofit2.HttpException(response)
+            checkNotNull(response.body()).toSet()
+        }
+    }
+
+    // Меняем локальный статус только после успешного ответа сервера.
+    fun toggleRouteCompleted(idRoute: Int) {
+        val uid = userId ?: return
+        val ids = completedRouteIds ?: return
+        if (completionBusy) return
+        updateCompletion {
+            val response = if (idRoute in ids) api.uncompleteRoute(idRoute, uid)
+            else api.completeRoute(idRoute, uid)
+            if (!response.isSuccessful) throw retrofit2.HttpException(response)
+            if (idRoute in ids) ids - idRoute else ids + idRoute
+        }
+    }
+
+    private fun updateCompletion(request: suspend () -> Set<Int>) {
+        val session = completionSession
+        completionBusy = true
+        completionError = null
+        viewModelScope.launch {
+            try {
+                val ids = request()
+                if (session == completionSession) completedRouteIds = ids
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.e("ROUTE_ERROR", "Ошибка обновления прохождения", e)
+                if (session == completionSession) {
+                    completionError = "Не удалось обновить статус маршрута"
+                }
+            } finally {
+                if (session == completionSession) completionBusy = false
+            }
+        }
+    }
+
     init {
         observePlaces()
         observeUser()
@@ -99,6 +155,10 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                 .distinctUntilChanged()
                 .collectLatest { id ->
                     userId = id
+                    completionSession++
+                    completedRouteIds = null
+                    completionBusy = false
+                    completionError = null
 
                     // Сбрасываем маршруты предыдущего пользователя
                     routeResponses = emptyList()
@@ -109,6 +169,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
 
                     if (id != null) {
                         loadRoutes()
+                        loadCompletedRoutes()
                     } else {
                         isLoading = false
                     }
@@ -240,6 +301,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                 }
             } else if (failure == null) {
                 routeResponses = routeResponses.filterNot { it.idRoute == idRoute }
+                completedRouteIds = completedRouteIds?.minus(idRoute)
             }
             updateRouteData()
             deletionError = failure

@@ -120,7 +120,8 @@ fun ReadyRoutesScreen(
                     }
                 }
                 items(catalog.routes, key = { it.id }) { route ->
-                    RouteScreen(route, Modifier.clickable { selectedId = route.id })
+                    RouteScreen(route, Modifier.clickable { selectedId = route.id },
+                        completed = routesViewModel.isRouteCompleted(route.id))
                 }
             }
         }

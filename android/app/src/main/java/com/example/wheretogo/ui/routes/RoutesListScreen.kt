@@ -65,7 +65,8 @@ fun RouteListScreen(
                 ) {
                     item { Text("Ваши прогулки · ${viewModel.routes.size}", style = RouteMetaStyle) }
                     items(viewModel.routes, key = { it.id }) { route ->
-                        RouteScreen(route, Modifier.clickable { onRouteClick(route) })
+                        RouteScreen(route, Modifier.clickable { onRouteClick(route) },
+                            completed = viewModel.isRouteCompleted(route.id))
                     }
                 }
             }

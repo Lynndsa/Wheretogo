@@ -128,6 +128,7 @@ fun AttractionScreen(
         // При открытии из маршрута сохраняем аудиогид вместо кнопки добавления.
         if (fromRoute) {
             AudioGuidePlayer(
+                placeId = attraction.id,
                 audioUrl = attraction.audioUrl,
                 modifier = Modifier
                     .fillMaxWidth()

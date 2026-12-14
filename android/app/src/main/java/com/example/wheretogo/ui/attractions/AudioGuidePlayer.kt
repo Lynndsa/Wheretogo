@@ -25,10 +25,13 @@ import kotlinx.coroutines.delay
 
 /** При смене записи освобождаем старый плеер и сбрасываем позицию. */
 @Composable
-fun AudioGuidePlayer(modifier: Modifier = Modifier, audioUrl: String? = null) {
+fun AudioGuidePlayer(placeId: Long, modifier: Modifier = Modifier, audioUrl: String? = null) {
     val context = LocalContext.current.applicationContext
-    val url = remember(audioUrl) {
-        audioUrl?.takeIf { it.isNotBlank() }?.let {
+    val guides = remember(context) { context.assets.list("guides").orEmpty().toSet() }
+    val url = remember(placeId, guides, audioUrl) {
+        val filename = "id_custom_place=$placeId.mp3"
+        if (filename in guides) "asset:///guides/$filename"
+        else audioUrl?.takeIf { it.isNotBlank() }?.let {
             runCatching { URI(RetrofitClient.BASE_URL).resolve(it) }.getOrNull()
                 ?.takeIf { it.scheme in listOf("http", "https") && it.host != null }?.toString()
         }
