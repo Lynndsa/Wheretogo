@@ -3,6 +3,9 @@ package com.example.wheretogo.ui.attractions
 import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -47,7 +50,7 @@ fun AttractionsListScreen(
     val imageLoader = rememberAttractionImageLoader()
 
     val searchQuery = attractionsViewModel.searchQuery
-    val displayedPlaces = attractionsViewModel.displayedPlaces
+    val displayedPlaces by attractionsViewModel.attractions.collectAsState()
     val isLoading by attractionsViewModel.isLoading.collectAsState()
     val errorMessage by attractionsViewModel.errorMessage.collectAsState()
 
@@ -94,16 +97,28 @@ fun AttractionsListScreen(
             }
 
             errorMessage != null && displayedPlaces.isEmpty() -> {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    errorMessage?.let {
-                        Text(
-                            text = it,
-                            color = ErrorColor,
-                            textAlign = TextAlign.Center
+                Column(
+                    modifier = Modifier.fillMaxSize().pointerInput(attractionsViewModel) {
+                        val threshold = 64.dp.toPx()
+                        var distance = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { distance = 0f },
+                            onVerticalDrag = { _, delta -> distance -= delta },
+                            onDragEnd = {
+                                if (distance >= threshold) attractionsViewModel.retryPlaces()
+                            }
                         )
+                    },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(
+                        AppDimens.AttractionSpacing, Alignment.CenterVertically
+                    )
+                ) {
+                    Text(errorMessage.orEmpty(), color = ErrorColor, textAlign = TextAlign.Center)
+                    Text("Проведите вверх, чтобы загрузить места заново",
+                        style = AttractionBodyStyle, textAlign = TextAlign.Center)
+                    Button(onClick = attractionsViewModel::retryPlaces) {
+                        Text("Повторить")
                     }
                 }
             }

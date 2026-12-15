@@ -48,8 +48,11 @@ object PlacesRepository {
 
         } catch (e: CancellationException) {
             throw e
+        } catch (e: java.io.IOException) {
+            _error.value = "Не удалось загрузить места. Проверьте подключение к интернету."
+            false
         } catch (e: Exception) {
-            _error.value = e.message ?: "Ошибка загрузки мест"
+            _error.value = "Не удалось загрузить места"
             false
         } finally {
             _isLoading.value = false

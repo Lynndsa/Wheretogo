@@ -24,6 +24,11 @@ class AttractionsViewModel(application: Application) :
     val isLoading = PlacesRepository.isLoading
     val errorMessage = PlacesRepository.error
 
+    fun retryPlaces() {
+        if (isLoading.value || errorMessage.value == null) return
+        viewModelScope.launch { PlacesRepository.loadPlaces() }
+    }
+
     var searchQuery by mutableStateOf("")
         private set
     var selectedAttraction by mutableStateOf<PlaceItem?>(null)
