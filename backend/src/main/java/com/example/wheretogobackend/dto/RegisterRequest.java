@@ -15,12 +15,17 @@ public class RegisterRequest {
     private String name;
 
     @NotBlank(message = "Введите номер телефона")
-    @Pattern(regexp = "^\\+?[0-9]{11}$",
+    @Pattern(regexp = "^(?:\\+7|7|8)[0-9]{10}$",
             message = "Введите 11 цифр, например +79001234567")
     private String phonenumber;
 
     @NotBlank(message = "Введите почту")
-    @Email(message = "Некорректная почта")
+    @Email(
+            regexp = "^[A-Za-z0-9_+-]+(?:\\.[A-Za-z0-9_+-]+)*@"
+                    + "(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\\.)+"
+                    + "[A-Za-z]{2,63}$",
+            message = "Введите корректный адрес электронной почты"
+    )
     @Size(max = 150, message = "Почта слишком длинная")
     private String email;
 

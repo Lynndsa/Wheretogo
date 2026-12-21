@@ -36,10 +36,10 @@ public class ProfileController {
     // Обновление профиля по jwt токену
     @PutMapping("/me")
     public ResponseEntity<ProfileResponse> updateProfile(
-            BindingResult validation,
             @AuthenticationPrincipal Jwt jwt,
-            @RequestBody ProfileUpdateRequest request
-    ) {
+            @Valid @RequestBody ProfileUpdateRequest request,
+            BindingResult validation
+    )  {
         var error = validation.getFieldErrors().stream()
                 .filter(field -> "NotBlank".equals(field.getCode()))
                 .findFirst().orElse(validation.getFieldError());

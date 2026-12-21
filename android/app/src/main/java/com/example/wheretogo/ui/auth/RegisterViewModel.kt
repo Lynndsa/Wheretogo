@@ -1,7 +1,6 @@
 package com.example.wheretogo.ui.auth
 
 import android.util.Log
-import android.util.Patterns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -10,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.wheretogo.data.remote.RetrofitClient
 import com.example.wheretogo.data.remote.dto.LoginResponse
 import com.example.wheretogo.data.remote.dto.RegisterRequest
+import com.example.wheretogo.ui.auth.validation.UserValidator
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.IOException
@@ -32,10 +32,7 @@ import java.io.IOException
  * ## Связанные файлы
  * - RegistrationScreen.kt — экран.
  * - LoginViewModel.kt — аналогичная ViewModel для входа (та же схема работы).
- * - RetrofitClient / RegisterRequest (пакет data.remote) — сеть и тело запроса (в
- *   загруженных файлах их нет).
- * - validation/RegistrationValidator.kt — готовый валидатор с ДРУГИМИ правилами. Сейчас не
- *   используется: проверка в [register] написана вручную и строже (см. комментарии ниже).
+ * - UserValidator — общие проверки полей.
  */
 class RegisterViewModel : ViewModel() {
 
@@ -81,7 +78,6 @@ class RegisterViewModel : ViewModel() {
      */
 
 
-    val lettersOnly = Regex("^[a-zA-Zа-яА-ЯёЁ]+$")
     fun register(
         name: String,
         phone: String,
@@ -91,61 +87,12 @@ class RegisterViewModel : ViewModel() {
         onSuccess: (LoginResponse) -> Unit
     ) {
 
-        // ---------- Локальная проверка. Каждое поле проверяется независимо ----------
-        // Внутри when ветки проверяются сверху вниз, срабатывает первая подходящая.
-
-        // Проверка имени: 3..20 символов, без цифр. Длина считается БЕЗ trim (пробелы учитываются).
-        loginError = when {
-            name.isBlank() -> "Введите имя"
-            name.length > 20 -> "Логин слишком длинный"
-            name.length < 3 -> "Логин слишком короткий"
-            !name.matches(lettersOnly) -> "Логин может содержать только буквы"
-            else -> null
-        }
-
-        // Проверка телефона: ровно 11 символов и соответствие Android-шаблону Patterns.PHONE.
-        // Следствие: форматы с пробелами, скобками и «+7» (12 символов) не пройдут.
-        phoneError = when {
-            phone.isBlank() -> "Введите номер телефона"
-            !phone.matches(Regex("^\\+?[0-9]{11}$")) ->
-                "Введите 11 цифр, например +79001234567"
-            else -> null
-        }
-
-        // Проверка почты: до 150 символов и соответствие стандартному шаблону Android
-        // (Patterns.EMAIL_ADDRESS).
-        emailError = when {
-            email.isBlank() -> "Введите почту"
-            email.length > 150 -> "Почта слишком длинная"
-            !Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches() ->
-                "Некорректная почта"
-            else -> null
-        }
-
-        // Проверка пароля: 8..20 символов; обязательны заглавная буква, строчная буква,
-        // цифра и спецсимвол. Буквы проверяются и для латиницы, и для кириллицы.
-        passwordError = when {
-            password.isBlank() -> "Введите пароль"
-            password.length < 8 -> "Пароль слишком короткий"
-            password.length > 20 -> "Пароль слишком длинный"
-            !password.contains(Regex("""[A-ZА-ЯЁ]""")) ->
-                "Пароль должен содержать заглавную букву"
-            !password.contains(Regex("""[a-zа-яё]""")) ->
-                "Пароль должен содержать строчную букву"
-            !password.contains(Regex("""\d""")) ->
-                "Пароль должен содержать цифру"
-            !password.contains(
-                Regex("""[!@#$%^&*()_+\-=\[\]{};':",.<>?/\\|~`]""")
-            ) -> "Пароль должен содержать спецсимвол"
-            else -> null
-        }
-
-        // Подтверждение пароля: не пустое и совпадает с паролем (с учётом регистра).
-        confirmPasswordError = when {
-            confirmPassword.isBlank() -> "Подтвердите пароль"
-            password != confirmPassword -> "Пароли не совпадают"
-            else -> null
-        }
+        val address = email.trim()
+        loginError = UserValidator.validateLogin(name)
+        phoneError = UserValidator.validatePhone(phone)
+        emailError = UserValidator.validateEmail(address)
+        passwordError = UserValidator.validatePassword(password)
+        confirmPasswordError = UserValidator.validateConfirmPassword(password, confirmPassword)
 
         // Сбрасываем общую ошибку прошлой попытки.
         error = null
@@ -167,13 +114,11 @@ class RegisterViewModel : ViewModel() {
             isLoading = true
 
             try {
-                // Данные отправляются КАК ВВЕДЕНЫ (без trim и очистки телефона), включая
-                // повтор пароля — сервер дополнительно сверяет их сам (см. PASSWORD_MISMATCH ниже).
                 val response = RetrofitClient.apiService.register(
                     RegisterRequest(
                         name,
-                        phone,
-                        email,
+                        UserValidator.normalizePhone(phone),
+                        address,
                         password,
                         confirmPassword
                     )

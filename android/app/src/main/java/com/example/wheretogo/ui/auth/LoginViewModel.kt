@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.wheretogo.data.remote.RetrofitClient
 import com.example.wheretogo.data.remote.dto.LoginRequest
 import com.example.wheretogo.data.remote.dto.LoginResponse
+import com.example.wheretogo.ui.auth.validation.UserValidator
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.IOException
@@ -29,9 +30,7 @@ import java.io.IOException
  * ## Связанные файлы
  * - LoginScreen.kt — экран, использующий эту ViewModel.
  * - RetrofitClient / LoginRequest (пакет data.remote) — сеть и тело запроса;
- * - validation/LoginValidator.kt — готовый валидатор формы входа. Сейчас НЕ используется:
- *   проверка в [login] написана вручную (и немного отличается: для пароля здесь
- *   isBlank(), в валидаторе isEmpty()).
+ * - UserValidator — проверка заполненности полей входа.
  */
 class LoginViewModel : ViewModel() {
 
@@ -39,7 +38,7 @@ class LoginViewModel : ViewModel() {
     var isLoading by mutableStateOf(false)
         private set
 
-    /** Ошибка поля «Имя»: локальная («Введите имя») или от сервера (LOGIN_NOT_EXIST). */
+    /** Ошибка поля «Имя»: локальная («Введите логин») или от сервера (LOGIN_NOT_EXIST). */
     var loginError by mutableStateOf<String?>(null)
         private set
 
@@ -67,20 +66,8 @@ class LoginViewModel : ViewModel() {
         onSuccess: (LoginResponse) -> Unit
     ) {
 
-        // Локальная проверка полей
-        // Имя: пустое или только пробелы — ошибка.
-        loginError = if (login.isBlank()) {
-            "Введите имя"
-        } else {
-            null
-        }
-
-        // Пароль: здесь isBlank(), т.е. пароль из одних пробелов тоже считается пустым.
-        passwordError = if (password.isBlank()) {
-            "Введите пароль"
-        } else {
-            null
-        }
+        loginError = UserValidator.validateSignInLogin(login)
+        passwordError = UserValidator.validateSignInPassword(password)
 
         // Сбрасываем общую ошибку от прошлой попытки.
         error = null

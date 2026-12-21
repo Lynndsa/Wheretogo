@@ -1,126 +1,114 @@
 package com.example.wheretogo.validation
 
-import com.example.wheretogo.ui.auth.validation.FieldError
-import com.example.wheretogo.ui.auth.validation.FieldError.*
-import com.example.wheretogo.ui.auth.validation.RegistrationErrors
-import com.example.wheretogo.ui.auth.validation.RegistrationForm
-import com.example.wheretogo.ui.auth.validation.RegistrationValidator
+import com.example.wheretogo.ui.auth.RegisterViewModel
+import com.example.wheretogo.ui.auth.validation.UserValidator
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** Ожидаемые значения взяты из правил R1–R5 (см. KDoc RegistrationValidator), а не из запуска кода. */
 class RegistrationValidatorTest {
-
-    private fun check(expected: FieldError?, vararg inputs: String, f: (String) -> FieldError?) =
-        inputs.forEach { assertEquals("вход: '$it'", expected, f(it)) }
-
-    // ---- R1 Имя: классы эквивалентности + границы 2 и 50 ----
-    @Test fun `имя - пустое или из пробелов`() =
-        check(EMPTY, "", "   ", f = RegistrationValidator::validateName)
-
-    @Test fun `имя - короче минимума`() =
-        check(TOO_SHORT, "А", f = RegistrationValidator::validateName)
-
-    @Test fun `имя - граница минимума и штатное`() =
-        check(null, "Ан", "Анна", f = RegistrationValidator::validateName)
-
-    @Test fun `имя - пробелы по краям обрезаются перед проверкой длины`() =
-        check(null, " Ан ", f = RegistrationValidator::validateName)
-
-    @Test fun `имя - граница максимума 50 допустима, 51 - ошибка`() {
-        assertEquals(null, RegistrationValidator.validateName("а".repeat(50)))
-        assertEquals(TOO_LONG, RegistrationValidator.validateName("а".repeat(51)))
+    private fun assertRejected(vararg inputs: String, validate: (String) -> String?) {
+        inputs.forEach { assertNotNull("Принято некорректное значение: '$it'", validate(it)) }
     }
 
-    // ---- R2 Телефон ----
-    @Test fun `телефон - пустой`() = check(EMPTY, "", "  ", f = RegistrationValidator::validatePhone)
-
-    @Test fun `телефон - допустимые форматы`() = check(
-        null, "+79991234567", "89991234567", "+7 (999) 123-45-67",
-        f = RegistrationValidator::validatePhone
-    )
-
-    @Test fun `телефон - граница по количеству цифр`() = check(
-        INVALID_FORMAT, "+7999123456", "+799912345678",
-        f = RegistrationValidator::validatePhone
-    )
-
-    @Test fun `телефон - неверный префикс или символы`() = check(
-        INVALID_FORMAT, "79991234567", "+7999123456a", "+19991234567",
-        f = RegistrationValidator::validatePhone
-    )
-
-    // ---- R3 Почта ----
-    @Test fun `почта - пустая`() = check(EMPTY, "", "   ", f = RegistrationValidator::validateEmail)
-
-    @Test fun `почта - корректная, пробелы по краям игнорируются`() = check(
-        null, "user@mail.ru", " user@mail.ru ", "a.b+c@sub.domain.com",
-        f = RegistrationValidator::validateEmail
-    )
-
-    @Test fun `почта - некорректный формат`() = check(
-        INVALID_FORMAT, "usermail.ru", "user@mail", "@mail.ru", "user@mail.r", "user@@mail.ru",
-        f = RegistrationValidator::validateEmail
-    )
-
-    // ---- R4 Пароль: граница длины 7/8, состав ----
-    @Test fun `пароль - пустой`() = check(EMPTY, "", f = RegistrationValidator::validatePassword)
-
-    @Test fun `пароль - 7 символов слишком короткий даже если состав верный`() =
-        check(TOO_SHORT, "abc1234", f = RegistrationValidator::validatePassword)
-
-    @Test fun `пароль - 8 символов с буквой и цифрой допустим`() =
-        check(null, "abcd1234", "abcdefg1", f = RegistrationValidator::validatePassword)
-
-    @Test fun `пароль - только буквы или только цифры слабый`() = check(
-        WEAK_PASSWORD, "abcdefgh", "12345678",
-        f = RegistrationValidator::validatePassword
-    )
-
-    // ---- R5 Подтверждение ----
-    @Test fun `подтверждение - пустое`() =
-        assertEquals(EMPTY, RegistrationValidator.validateConfirm("abcd1234", ""))
-
-    @Test fun `подтверждение - совпадает`() =
-        assertEquals(null, RegistrationValidator.validateConfirm("abcd1234", "abcd1234"))
-
-    @Test fun `подтверждение - не совпадает, регистр учитывается`() {
-        assertEquals(MISMATCH, RegistrationValidator.validateConfirm("abcd1234", "abcd1235"))
-        assertEquals(MISMATCH, RegistrationValidator.validateConfirm("abcd1234", "Abcd1234"))
+    @Test
+    fun `логин принимает от 3 до 20 русских или английских букв`() {
+        assertNull(UserValidator.validateLogin("Лёв"))
+        assertNull(UserValidator.validateLogin("a".repeat(20)))
+        assertRejected("", "   ", "Ан", "я".repeat(21), " Анна ", "Ив ан", "Test1", "test@",
+            validate = UserValidator::validateLogin)
     }
 
-    // ---- Таблица решений: форма целиком ----
-    private val valid = RegistrationForm(
-        name = "Анна", phone = "+79991234567", email = "anna@mail.ru",
-        password = "abcd1234", confirmPassword = "abcd1234"
-    )
-
-    @Test fun `форма - всё корректно`() {
-        val r = RegistrationValidator.validate(valid)
-        assertTrue(r.isValid)
-        assertEquals(RegistrationErrors(), r)
-    }
-
-    @Test fun `форма - ровно одно неверное поле даёт ровно одну ошибку`() {
-        val cases = listOf(
-            valid.copy(name = "") to RegistrationErrors(name = EMPTY),
-            valid.copy(phone = "123") to RegistrationErrors(phone = INVALID_FORMAT),
-            valid.copy(email = "x") to RegistrationErrors(email = INVALID_FORMAT),
-            valid.copy(password = "abc", confirmPassword = "abc") to
-                    RegistrationErrors(password = TOO_SHORT),
-            valid.copy(confirmPassword = "zzzz1111") to RegistrationErrors(confirmPassword = MISMATCH)
-        )
-        cases.forEach { (form, expected) ->
-            val r = RegistrationValidator.validate(form)
-            assertEquals("форма: $form", expected, r)
-            assertFalse(r.isValid)
+    @Test
+    fun `телефон допускает три префикса и разделители`() {
+        listOf("+79991234567", "79991234567", "89991234567", "+7 (999) 123-45-67").forEach {
+            assertNull(it, UserValidator.validatePhone(it))
         }
     }
 
-    @Test fun `форма - все поля пустые, ошибка у каждого`() {
-        val r = RegistrationValidator.validate(RegistrationForm("", "", "", "", ""))
-        assertEquals(RegistrationErrors(EMPTY, EMPTY, EMPTY, EMPTY, EMPTY), r)
+    @Test
+    fun `телефон отклоняет неверную длину префикс и буквы`() {
+        assertRejected(
+            "", "  ", "+7999123456", "+799912345678", "+7999123456a", "+19991234567",
+            "00000000000", "+89001234567", validate = UserValidator::validatePhone
+        )
+    }
+
+    @Test
+    fun `почта допускает точки плюс и поддомены`() {
+        assertNull(UserValidator.validateEmail("user@mail.ru"))
+        assertNull(UserValidator.validateEmail("a.b+c@sub.domain.com"))
+    }
+
+    @Test
+    fun `почта требует имя и домен с буквенной зоной`() {
+        assertRejected(
+            "", "   ", "usermail.ru", "user@mail", "@mail.ru", "user@mail.r",
+            "user@@mail.ru", "user@mail.123", "user@почта.ру",
+            validate = UserValidator::validateEmail
+        )
+    }
+
+    @Test
+    fun `пароль принимает от 8 до 20 символов`() {
+        assertNull(UserValidator.validatePassword("Abc_1234"))
+        assertNull(UserValidator.validatePassword("A1_" + "a".repeat(17)))
+        assertRejected("", "   ", "Ab_1234", "A1_" + "a".repeat(18),
+            validate = UserValidator::validatePassword)
+    }
+
+    @Test
+    fun `пароль требует оба регистра цифру и спецсимвол`() {
+        assertRejected(
+            "abc_1234", "ABC_1234", "Abc_defg", "Abcd1234", "abcdefgh", "12345678",
+            validate = UserValidator::validatePassword
+        )
+    }
+
+    @Test
+    fun `подтверждение обязательно и учитывает регистр`() {
+        val password = "Abc_1234"
+        assertNull(UserValidator.validateConfirmPassword(password, password))
+        assertRejected("", "   ", "Abc_1235", "abc_1234") {
+            UserValidator.validateConfirmPassword(password, it)
+        }
+    }
+
+    private fun formErrors(
+        login: String = "Анна",
+        phone: String = "+79991234567",
+        email: String = "anna@mail.ru",
+        password: String = "Abc_1234",
+        confirmation: String = password
+    ): Set<String> {
+        val form = RegisterViewModel()
+        form.register(login, phone, email, password, confirmation) {
+            error("Некорректная форма не должна проходить регистрацию")
+        }
+        return buildSet {
+            if (form.loginError != null) add("login")
+            if (form.phoneError != null) add("phone")
+            if (form.emailError != null) add("email")
+            if (form.passwordError != null) add("password")
+            if (form.confirmPasswordError != null) add("confirmation")
+        }
+    }
+
+    @Test
+    fun `форма показывает ошибку только у неверного поля`() {
+        assertEquals(setOf("login"), formErrors(login = ""))
+        assertEquals(setOf("phone"), formErrors(phone = "123"))
+        assertEquals(setOf("email"), formErrors(email = "x"))
+        assertEquals(setOf("password"), formErrors(password = "abc"))
+        assertEquals(setOf("confirmation"), formErrors(confirmation = "abc"))
+    }
+
+    @Test
+    fun `пустая форма показывает все пять ошибок`() {
+        assertEquals(
+            setOf("login", "phone", "email", "password", "confirmation"),
+            formErrors("", "", "", "", "")
+        )
     }
 }
