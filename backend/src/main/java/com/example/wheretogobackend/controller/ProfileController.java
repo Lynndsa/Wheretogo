@@ -36,9 +36,7 @@ public class ProfileController {
     // Обновление профиля по jwt токену
     @PutMapping("/me")
     public ResponseEntity<ProfileResponse> updateProfile(
-            @PathVariable Long idUser,
-            @Valid @RequestBody ProfileUpdateRequest request,
-            BindingResult validation
+            BindingResult validation,
             @AuthenticationPrincipal Jwt jwt,
             @RequestBody ProfileUpdateRequest request
     ) {
