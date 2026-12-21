@@ -264,12 +264,6 @@ class RegisterViewModel : ViewModel() {
                 error = "Нет соединения с сервером"
 
             } catch (e: Exception) {
-                // Прочие неожиданные ошибки: логируем со стеком, пользователю — общий текст.
-                Log.e(
-                    "REGISTER",
-                    "Ошибка регистрации",
-                    e
-                )
                 error = "Что-то пошло не так"
 
             } finally {

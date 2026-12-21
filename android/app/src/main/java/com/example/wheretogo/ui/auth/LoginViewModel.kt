@@ -122,10 +122,6 @@ class LoginViewModel : ViewModel() {
                     val responseBody =
                         response.errorBody()?.string().orEmpty()
 
-                    Log.e(
-                        "LOGIN_ERROR",
-                        "HTTP ${response.code()}: $responseBody"
-                    )
 
                     // Если тело не JSON или пустое — берём пустой объект, ниже сработают значения по умолчанию.
                     val json = try {
@@ -173,12 +169,6 @@ class LoginViewModel : ViewModel() {
                 error = "Нет соединения с сервером" + e.message
 
             } catch (e: Exception) {
-                // Прочие неожиданные ошибки: логируем со стеком, пользователю — общий текст.
-                Log.e(
-                    "LOGIN_ERROR",
-                    "Ошибка входа",
-                    e
-                )
                 error = "Что-то пошло не так"
 
             } finally {
