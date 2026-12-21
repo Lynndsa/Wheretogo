@@ -1,3 +1,5 @@
+import java.security.SecureRandom
+
 plugins {
     id 'java'
     id 'org.springframework.boot' version '3.2.5'
@@ -70,6 +72,22 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+
+    // Генерация временного JWT-ключа для тестирования
+    environment 'JWT_SECRET',
+            Base64.getEncoder().encodeToString(
+                    new SecureRandom().generateSeed(32)
+            )
+
+    // Использование временной базы данных H2 для тестов
+    systemProperty 'spring.datasource.mysql.jdbc-url',
+            'jdbc:h2:mem:ci;MODE=MySQL;DB_CLOSE_DELAY=-1'
+
+    systemProperty 'spring.datasource.mysql.driver-class-name',
+            'org.h2.Driver'
+
+    systemProperty 'spring.datasource.mysql.username', 'sa'
+    systemProperty 'spring.datasource.mysql.password', ''
 }
 
 tasks.named('bootRun') {
