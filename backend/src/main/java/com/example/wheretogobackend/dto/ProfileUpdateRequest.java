@@ -38,10 +38,16 @@ public class ProfileUpdateRequest {
     private String email;
 
     public void setLogin(String login) {
-        this.login = login == null ? null : login.strip();
+        this.login = login;
+        if (login != null) {
+            this.login = login.strip();
+        }
     }
 
     public void setName(String name) {
-        this.name = name == null ? null : name.strip();
+        this.name = name;
+        if (name != null) {
+            this.name = name.strip();
+        }
     }
 }
