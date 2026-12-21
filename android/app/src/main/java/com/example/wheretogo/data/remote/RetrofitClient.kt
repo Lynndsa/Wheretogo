@@ -168,8 +168,8 @@ object RetrofitClient {
         .writeTimeout(200, TimeUnit.SECONDS)
         .build()
 
-    /** Фабрика с подменяемым адресом: в тестах сюда подставляется MockWebServer. */
-    fun createApi(baseUrl: String, client: OkHttpClient = okHttpClient): ApiService =
+    /** Для произвольного адреса по умолчанию не используем сессию приложения. */
+    fun createApi(baseUrl: String, client: OkHttpClient = OkHttpClient()): ApiService =
         Retrofit.Builder()
             .baseUrl(baseUrl)
             .client(client)
@@ -178,5 +178,5 @@ object RetrofitClient {
             .build()
             .create(ApiService::class.java)
 
-    val apiService: ApiService by lazy { createApi(BASE_URL) }
+    val apiService: ApiService by lazy { createApi(BASE_URL, okHttpClient) }
 }
