@@ -1,6 +1,5 @@
 package com.example.wheretogo.ui.auth
 
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -112,7 +111,7 @@ class LoginViewModel : ViewModel() {
                         // Вход выполнен: отдаём id и логин наружу (в LoginWindow -> навигация).
                         onSuccess(result.idUser, result.login)
                     } else {
-                        error = "Сервер вернул пустой ответ"
+                        error = "Не удалось войти. Попробуйте ещё раз."
                     }
                 } else {
                     // HTTP не 2xx. Сервер присылает JSON с полями code и message.
@@ -153,21 +152,13 @@ class LoginViewModel : ViewModel() {
                             }
                         }
 
-                        else -> {
-                            // Любой другой код -> общая ошибка внизу формы.
-                            error = message.ifBlank {
-                                "Ошибка сервера (${response.code()})"
-                            }
-                        }
+                        else -> error = "Не удалось войти. Попробуйте ещё раз."
                     }
                 }
-
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: IOException) {
-                // Сетевая проблема (нет интернета, таймаут, сервер недоступен).
-                // К тексту дописывается e.message — удобно при отладке, но пользователю
-                // техническое сообщение лучше не показывать (его стоит убрать из релиза).
-                error = "Нет соединения с сервером" + e.message
-
+                error = "Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз."
             } catch (e: Exception) {
                 error = "Что-то пошло не так"
 

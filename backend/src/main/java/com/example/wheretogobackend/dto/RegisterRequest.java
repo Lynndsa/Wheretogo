@@ -8,12 +8,15 @@ import lombok.Setter;
 @Setter
 public class RegisterRequest {
 
-    @NotBlank(message = "Введите имя")
-    @Size(max = 20, message = "Имя не длиннее 20 символов")
+    @NotBlank(message = "Введите логин")
+    @Size(min = 3, max = 20, message = "Логин должен содержать от 3 до 20 символов")
+    @Pattern(regexp = "^[a-zA-Zа-яА-ЯёЁ]+$",
+            message = "Логин может содержать только русские и английские буквы")
     private String name;
 
     @NotBlank(message = "Введите номер телефона")
-    @Pattern(regexp = "\\d{11}", message = "Телефон должен состоять из 11 цифр")
+    @Pattern(regexp = "^\\+?[0-9]{11}$",
+            message = "Введите 11 цифр, например +79001234567")
     private String phonenumber;
 
     @NotBlank(message = "Введите почту")
