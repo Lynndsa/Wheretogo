@@ -66,7 +66,7 @@ fun ProfileScreen(
             firstName = it.name
             lastName = it.lastname ?: ""
             middleName = it.surname ?: ""
-            phone = it.phonenumber
+            phone = "+" + it.phonenumber.removePrefix("+")
             email = it.email
         }
     }
@@ -104,14 +104,32 @@ fun ProfileScreen(
         }
         // Разделяем поля по назначению, не меняя формат запроса к серверу.
         ProfileSection("Личные данные") {
-            ProfileField(login, { login = it; saveMessage = "" }, "Логин", enabled)
-            ProfileField(firstName, { firstName = it; saveMessage = "" }, "Имя", enabled)
-            ProfileField(lastName, { lastName = it; saveMessage = "" }, "Фамилия", enabled)
-            ProfileField(middleName, { middleName = it; saveMessage = "" }, "Отчество", enabled)
+            ProfileField(
+                login, { login = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.LOGIN) },
+                ProfileInput.LOGIN, viewModel.fieldErrors, "Логин", enabled
+            )
+            ProfileField(
+                firstName, { firstName = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.NAME) },
+                ProfileInput.NAME, viewModel.fieldErrors, "Имя", enabled
+            )
+            ProfileField(
+                lastName, { lastName = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.LASTNAME) },
+                ProfileInput.LASTNAME, viewModel.fieldErrors, "Фамилия", enabled
+            )
+            ProfileField(
+                middleName, { middleName = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.SURNAME) },
+                ProfileInput.SURNAME, viewModel.fieldErrors, "Отчество", enabled
+            )
         }
         ProfileSection("Контактные данные") {
-            ProfileField(phone, { phone = it; saveMessage = "" }, "Номер телефона", enabled, KeyboardType.Phone)
-            ProfileField(email, { email = it; saveMessage = "" }, "Почта", enabled, KeyboardType.Email)
+            ProfileField(
+                phone, { phone = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.PHONE) },
+                ProfileInput.PHONE, viewModel.fieldErrors, "Номер телефона", enabled, KeyboardType.Phone
+            )
+            ProfileField(
+                email, { email = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.EMAIL) },
+                ProfileInput.EMAIL, viewModel.fieldErrors, "Почта", enabled, KeyboardType.Email
+            )
         }
         error?.let { Text(it, style = exceptionTypeErrorStyle) }
         if (saveMessage.isNotBlank()) Text(saveMessage, style = ProfileSectionStyle)
@@ -172,6 +190,8 @@ private fun ProfileSection(title: String, content: @Composable () -> Unit) {
 private fun ProfileField(
     value: String,
     onValueChange: (String) -> Unit,
+    field: ProfileInput,
+    errors: Map<ProfileInput, String>,
     label: String,
     enabled: Boolean,
     keyboardType: KeyboardType = KeyboardType.Text
@@ -180,6 +200,8 @@ private fun ProfileField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label, style = ProfileLabelStyle) },
+        isError = field in errors,
+        supportingText = { Text(errors[field] ?: field.hint) },
         enabled = enabled,
         shape = AppShapes.InputField,
         singleLine = true,

@@ -78,6 +78,9 @@ class RegisterViewModel : ViewModel() {
      * @param onSuccess       колбэк успеха: (idUser, login) из ответа сервера; экран
      *                        пробрасывает их в onRegisterSuccess
      */
+
+
+    val lettersOnly = Regex("^[a-zA-Zа-яА-ЯёЁ]+$")
     fun register(
         name: String,
         phone: String,
@@ -93,9 +96,9 @@ class RegisterViewModel : ViewModel() {
         // Проверка имени: 3..20 символов, без цифр. Длина считается БЕЗ trim (пробелы учитываются).
         loginError = when {
             name.isBlank() -> "Введите имя"
-            name.length > 20 -> "Имя слишком длинное"
-            name.length < 3 -> "Имя слишком короткое"
-            name.any { it.isDigit() } -> "Имя не может содержать цифры"
+            name.length > 20 -> "Логин слишком длинный"
+            name.length < 3 -> "Логин слишком короткий"
+            !name.matches(lettersOnly) -> "Логин может содержать только буквы"
             else -> null
         }
 
@@ -103,9 +106,8 @@ class RegisterViewModel : ViewModel() {
         // Следствие: форматы с пробелами, скобками и «+7» (12 символов) не пройдут.
         phoneError = when {
             phone.isBlank() -> "Введите номер телефона"
-            phone.length != 11 -> "Некорректный номер телефона"
-            !Patterns.PHONE.matcher(phone.trim()).matches() ->
-                "Некорректно указан номер"
+            !phone.matches(Regex("^\\+?[0-9]{11}$")) ->
+                "Введите 11 цифр, например +79001234567"
             else -> null
         }
 

@@ -35,6 +35,8 @@ public class RegisterService {
         // Получение электронной почты и удаление лишних пробелов по краям
         String email = req.getEmail().trim();
 
+        String phone = req.getPhonenumber().replaceFirst("^\\+", "");
+
         // Проверка совпадения введённого пароля и его подтверждения
         if (!req.getPassword().equals(req.getConfirmPassword())) {
             throw new RegistrationException(
@@ -54,7 +56,7 @@ public class RegisterService {
 
         // Проверка уникальности номера телефона
         // Номер телефона не должен быть зарегистрирован у другого пользователя
-        if (userInfoRepository.existsByPhonenumber(req.getPhonenumber())) {
+        if (userInfoRepository.existsByPhonenumber(phone)) {
             throw new RegistrationException(
                     "PHONE_ERROR",
                     "Этот номер телефона уже зарегистрирован"
@@ -87,7 +89,7 @@ public class RegisterService {
         info.setName(name);
 
         // Заполнение номера телефона
-        info.setPhonenumber(req.getPhonenumber());
+        info.setPhonenumber(phone);
 
         // Заполнение электронной почты
         info.setEmail(email);
