@@ -2,10 +2,12 @@ package com.example.wheretogobackend.controller;
 
 import com.example.wheretogobackend.dto.LoginRequest;
 import com.example.wheretogobackend.dto.LoginResponse;
+import com.example.wheretogobackend.dto.RefreshTokenRequest;
 import com.example.wheretogobackend.dto.RegisterRequest;
 import com.example.wheretogobackend.exception.RegistrationException;
 import com.example.wheretogobackend.mysql.entity.UserEntity;
 import com.example.wheretogobackend.service.JwtService;
+import com.example.wheretogobackend.service.RefreshTokenService;
 import com.example.wheretogobackend.service.RegisterService;
 import com.example.wheretogobackend.service.UserService;
 import jakarta.validation.Valid;
@@ -29,32 +31,21 @@ public class AuthController {
     // Сервис для регистрации новых пользователей
     private final RegisterService registerService;
 
-    private final JwtService jwtService;
+    private final RefreshTokenService refreshTokenService;
 
     // Метод для авторизации пользователя в системе
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
-
-            // Получаем данные авторизации из тела HTTP-запроса @Valid запускает проверку данных по ограничениям DTO
             @Valid @RequestBody LoginRequest request
     ) {
 
-        // Вызываем сервис авторизации и передаем логин и пароль пользователя. Если данные неверные, сервис обрабатывает ошибку авторизации
         UserEntity user = userService.authenticate(
                 request.getLogin(),
                 request.getPassword()
         );
 
-        String token = jwtService.generateToken(
-                user.getIdUser()
-        );
-
         return ResponseEntity.ok(
-                new LoginResponse(
-                        user.getIdUser(),
-                        user.getLogin(),
-                        token
-                )
+                refreshTokenService.createSession(user)
         );
     }
 
@@ -87,16 +78,32 @@ public class AuthController {
         // Если данные прошли проверку, вызываем сервис регистрации
         // Сервис выполняет создание нового пользователя и сохранение в базе данных
         UserEntity user = registerService.register(request);
-        // 201 и и id и логин
-        String token = jwtService.generateToken(
-                user.getIdUser()
-        );
 
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(new LoginResponse(
-                        user.getIdUser(),
-                        user.getLogin(),
-                        token
-                ));
+                .body(refreshTokenService.createSession(user));
+    }
+    // Обновление токенов пользователя
+    @PostMapping("/refresh")
+    public ResponseEntity<LoginResponse> refresh(
+            @Valid @RequestBody RefreshTokenRequest request
+    ) {
+
+        return refreshTokenService
+                .refresh(request.refreshToken())
+                .map(ResponseEntity::ok)
+                .orElseGet(() ->
+                        ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                                .build()
+                );
+    }
+    // Завершение текущей пользовательской сессии
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @Valid @RequestBody RefreshTokenRequest request
+    ) {
+
+        refreshTokenService.logout(request.refreshToken());
+
+        return ResponseEntity.noContent().build();
     }
 }

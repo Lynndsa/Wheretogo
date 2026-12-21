@@ -5,10 +5,12 @@ import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.data.remote.dto.ProfileResponse
 import com.example.wheretogo.data.remote.dto.ProfileUpdateRequest
 import com.example.wheretogo.data.remote.dto.LoginRequest
+import com.example.wheretogo.data.remote.dto.RefreshTokenRequest
 import com.example.wheretogo.data.remote.dto.RegisterRequest
 import com.example.wheretogo.data.remote.dto.RouteCreateRequest
 import com.example.wheretogo.data.remote.dto.RouteResponse
 import com.example.wheretogo.data.remote.dto.RouteUpdateRequest
+import retrofit2.Call
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -117,5 +119,17 @@ interface ApiService {
     @DELETE("api/completed-routes/{idRoute}")
     suspend fun uncompleteRoute(
         @Path("idRoute") idRoute: Int
+    ): Response<Unit>
+
+    // Обновление пары токенов
+    @POST("api/auth/refresh")
+    fun refreshToken(
+        @Body request: RefreshTokenRequest
+    ): Call<LoginResponse>
+
+    // Выход из аккаунта
+    @POST("api/auth/logout")
+    suspend fun logout(
+        @Body request: RefreshTokenRequest
     ): Response<Unit>
 }

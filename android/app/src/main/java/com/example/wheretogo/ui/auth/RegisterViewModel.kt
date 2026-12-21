@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.wheretogo.data.remote.RetrofitClient
+import com.example.wheretogo.data.remote.dto.LoginResponse
 import com.example.wheretogo.data.remote.dto.RegisterRequest
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -87,7 +88,7 @@ class RegisterViewModel : ViewModel() {
         email: String,
         password: String,
         confirmPassword: String,
-        onSuccess: (Long, String, String) -> Unit
+        onSuccess: (LoginResponse) -> Unit
     ) {
 
         // ---------- Локальная проверка. Каждое поле проверяется независимо ----------
@@ -184,7 +185,7 @@ class RegisterViewModel : ViewModel() {
 
                     if (result != null) {
                         // Отдаём id и логин наружу (экран -> навигация).
-                        onSuccess(result.idUser, result.login, result.token)
+                        onSuccess(result)
                     } else {
                         error = "Сервер вернул пустой ответ"
                     }
