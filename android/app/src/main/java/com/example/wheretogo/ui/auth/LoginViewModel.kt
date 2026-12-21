@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.wheretogo.data.remote.RetrofitClient
 import com.example.wheretogo.data.remote.dto.LoginRequest
+import com.example.wheretogo.data.remote.dto.LoginResponse
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.io.IOException
@@ -63,7 +64,7 @@ class LoginViewModel : ViewModel() {
     fun login(
         login: String,
         password: String,
-        onSuccess: (Long, String, String) -> Unit
+        onSuccess: (LoginResponse) -> Unit
     ) {
 
         // Локальная проверка полей
@@ -109,7 +110,7 @@ class LoginViewModel : ViewModel() {
 
                     if (result != null) {
                         // Вход выполнен: отдаём id и логин наружу (в LoginWindow -> навигация).
-                        onSuccess(result.idUser, result.login, result.token)
+                        onSuccess(result)
                     } else {
                         error = "Не удалось войти. Попробуйте ещё раз."
                     }

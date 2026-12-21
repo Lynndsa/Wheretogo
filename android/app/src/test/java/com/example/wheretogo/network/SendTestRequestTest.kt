@@ -1,24 +1,26 @@
 package com.example.wheretogo.network
 
 import com.example.wheretogo.data.remote.RetrofitClient
-import com.example.wheretogo.data.remote.TestRequest
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class SendTestRequestTest {
 
     @Test
-    fun sendToRealServer() = runBlocking {
-        val api = RetrofitClient.createApi("https://wheretogo-00tp.onrender.com/")
+    fun `клиент без сессии возвращает 401 без попытки обновить токен`() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(401))
+            val api = RetrofitClient.createApi(server.url("/").toString())
 
-        val response = api.sendTestData(
-            TestRequest(title = "Привет", message = "Тестовое сообщение")
-        )
+            val response = api.getProfile()
 
-        println("Код: ${response.code()}")
-        println("Тело: ${response.body()}")
-        if (!response.isSuccessful) {
-            println("Ошибка: ${response.errorBody()?.string()}")
+            assertEquals(401, response.code())
+            assertEquals(1, server.requestCount)
+            assertNull(server.takeRequest().getHeader("Authorization"))
         }
     }
 }

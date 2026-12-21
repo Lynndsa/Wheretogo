@@ -13,13 +13,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.wheretogo.data.remote.dto.LoginResponse
 import com.example.wheretogo.ui.theme.AuthErrorStyle
 
 /** Экран регистрации. Валидация и запрос выполняются в RegisterViewModel. */
 @Composable
 fun RegistrationWindow(
     onLoginClick: () -> Unit,
-    onRegisterSuccess: (Long, String, String) -> Unit,
+    onRegisterSuccess: (LoginResponse) -> Unit,
     viewModel: RegisterViewModel = viewModel()
 ) {
     // Введённые данные передаются во ViewModel при отправке формы.
@@ -45,9 +46,7 @@ fun RegistrationWindow(
         // Сохраняем исходный контракт регистрации и переход после успеха.
         AuthSubmit("Зарегистрироваться", viewModel.isLoading) {
             viewModel.register(name, phone = number, email, password, confirmPassword,
-                onSuccess = { idUser, login, token ->
-                    onRegisterSuccess(idUser, login, token)
-                })
+                onSuccess = onRegisterSuccess)
         }
         AuthSwitch("Уже есть аккаунт?", "Войти", enabled, onLoginClick)
     }

@@ -41,6 +41,7 @@ import com.example.wheretogo.ui.routes.RouteListScreen
 import com.example.wheretogo.ui.routes.RoutesViewModel
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
+import com.example.wheretogo.data.remote.dto.RefreshTokenRequest
 import com.example.wheretogo.data.repository.PlacesRepository
 
 // Шаблон маршрута карточки места, открытой из пользовательского маршрута.
@@ -77,9 +78,14 @@ fun AppNavHost(
 
     // Восстанавливаем JWT из сохранённой сессии
     LaunchedEffect(Unit) {
-        val token = SessionManager.getToken(context).first()
 
-        RetrofitClient.setToken(token)
+        RetrofitClient.init(context)
+
+        val tokens = SessionManager.readTokens(context)
+
+        if (tokens == null) {
+            SessionManager.clearSession(context)
+        }
 
         tokenRestored = true
     }
@@ -139,10 +145,36 @@ fun AppNavHost(
     }
 
     // Начальный экран зависит от наличия сохранённой сессии.
-    val startDestination = if (isLoggedIn == true) {
-        Destination.Map.route
-    } else {
-        Destination.Main.route
+    val startDestination = remember {
+        if (isLoggedIn == true) {
+            Destination.Map.route
+        } else {
+            Destination.Main.route
+        }
+    }
+    LaunchedEffect(isLoggedIn, currentRoute) {
+
+        val publicScreens = setOf(
+            Destination.Main.route,
+            Destination.Login.route,
+            Destination.Registration.route
+        )
+
+        if (isLoggedIn == false &&
+            currentRoute != null &&
+            currentRoute !in publicScreens
+        ) {
+
+            menuOpen = false
+
+            navController.navigate(Destination.Login.route) {
+                popUpTo(navController.graph.id) {
+                    inclusive = false
+                }
+
+                launchSingleTop = true
+            }
+        }
     }
 
     Box(
@@ -184,18 +216,10 @@ fun AppNavHost(
                         onLoginClick = {
                             navController.navigate(Destination.Login.route)
                         },
-                        onRegisterSuccess = { idUser, login, token ->
+                        onRegisterSuccess = { result ->
                             scope.launch {
 
-                                SessionManager.saveSession(
-                                    context,
-                                    idUser,
-                                    login,
-                                    token
-                                )
-
-                                // Устанавливаем JWT для последующих запросов
-                                RetrofitClient.setToken(token)
+                                SessionManager.saveSession(context, result)
 
                                 navController.navigate(Destination.Map.route) {
                                     popUpTo(Destination.Main.route) {
@@ -214,18 +238,10 @@ fun AppNavHost(
                         onRedistrationClick = {
                             navController.navigate(Destination.Registration.route)
                         },
-                        onLoginSuccess = { idUser, login, token ->
+                        onLoginSuccess = { result ->
                             scope.launch {
 
-                                SessionManager.saveSession(
-                                    context,
-                                    idUser,
-                                    login,
-                                    token
-                                )
-
-                                // Устанавливаем JWT для последующих запросов
-                                RetrofitClient.setToken(token)
+                                SessionManager.saveSession(context, result)
 
                                 navController.navigate(Destination.Map.route) {
                                     popUpTo(Destination.Main.route) {
@@ -243,20 +259,26 @@ fun AppNavHost(
                     ProfileScreen(
                         onLogout = {
                             scope.launch {
-                                // Удаляем токен из Retrofit
-                                RetrofitClient.setToken(null)
 
-                                // Очищаем сохранённую сессию пользователя
+                                val tokens = SessionManager.readTokens(context)
+
                                 SessionManager.clearSession(context)
 
-                                // Переходим на экран авторизации
-                                navController.navigate(Destination.Login.route) {
-                                    // Удаляем экраны авторизованной части приложения
-                                    popUpTo(Destination.Map.route) {
-                                        inclusive = true
-                                    }
+                                if (tokens != null) {
+                                    launch {
+                                        try {
+                                            val response = RetrofitClient.authApi.logout(
+                                                RefreshTokenRequest(tokens.refresh)
+                                            )
 
-                                    launchSingleTop = true
+                                            response.errorBody()?.close()
+
+                                        } catch (e: kotlinx.coroutines.CancellationException) {
+                                            throw e
+                                        } catch (e: java.io.IOException) {
+                                            // Локальная сессия уже очищена
+                                        }
+                                    }
                                 }
                             }
                         }
