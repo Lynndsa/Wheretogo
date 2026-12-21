@@ -14,15 +14,18 @@ import java.util.Base64;
 @Configuration
 public class JwtConfig {
 
+    // Минимальная длина ключа JWT в байтах
+    private static final int MIN_KEY_BYTES = 32;
+
     @Bean
     public SecretKey jwtSecretKey(
             @Value("${jwt.secret}") String secret) {
 
         byte[] key = Base64.getDecoder().decode(secret);
 
-        if (key.length < 32) {
+        if (key.length < MIN_KEY_BYTES) {
             throw new IllegalArgumentException(
-                    "JWT key must contain at least 32 bytes"
+                    "JWT key must contain at least " + MIN_KEY_BYTES + " bytes"
             );
         }
 
