@@ -1,8 +1,6 @@
 package com.example.wheretogo.ui.profile
 
 import android.content.Context
-import android.util.Patterns
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +10,7 @@ import com.example.wheretogo.data.local.SessionManager
 import com.example.wheretogo.data.remote.RetrofitClient
 import com.example.wheretogo.data.remote.dto.ProfileResponse
 import com.example.wheretogo.data.remote.dto.ProfileUpdateRequest
+import com.example.wheretogo.ui.auth.validation.UserValidator
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
@@ -19,8 +18,8 @@ import java.io.IOException
 import retrofit2.Response
 
 enum class ProfileInput(val hint: String) {
-    LOGIN("От 3 до 20 символов, без цифр"),
-    NAME("От 3 до 20 символов, без цифр"),
+    LOGIN("От 3 до 20 русских или английских букв"),
+    NAME("От 3 до 20 русских или английских букв"),
     LASTNAME("До 50 символов, необязательно"),
     SURNAME("До 50 символов, необязательно"),
     PHONE("11 цифр, например +79001234567"),
@@ -48,56 +47,12 @@ class ProfileViewModel : ViewModel() {
 
     private fun validate(request: ProfileUpdateRequest): Map<ProfileInput, String> = buildMap {
 
-        val lettersOnly = Regex("^[a-zA-Zа-яА-ЯёЁ]+$")
-
-        when {
-            request.login.isBlank() ->
-                put(ProfileInput.LOGIN, "Введите логин")
-
-            request.login.length !in 3..20 ->
-                put(ProfileInput.LOGIN, "Логин должен содержать от 3 до 20 символов")
-
-            !request.login.matches(lettersOnly) ->
-                put(ProfileInput.LOGIN, "Разрешены только русские и английские буквы")
-        }
-
-        when {
-            request.name.isBlank() ->
-                put(ProfileInput.NAME, "Введите имя")
-
-            request.name.length !in 3..20 ->
-                put(ProfileInput.NAME, "Имя должно содержать от 3 до 20 символов")
-
-            !request.name.matches(lettersOnly) ->
-                put(ProfileInput.NAME, "Имя может содержать только буквы")
-        }
-
-        if (request.lastname.orEmpty().length > 50) {
-            put(ProfileInput.LASTNAME, "Фамилия не должна превышать 50 символов")
-        }
-
-        if (request.surname.orEmpty().length > 50) {
-            put(ProfileInput.SURNAME, "Отчество не должно превышать 50 символов")
-        }
-
-        when {
-            request.phonenumber.isBlank() ->
-                put(ProfileInput.PHONE, "Введите номер телефона")
-
-            !request.phonenumber.matches(Regex("[0-9]{11}")) ->
-                put(ProfileInput.PHONE, "Введите 11 цифр, например +79001234567")
-        }
-
-        when {
-            request.email.isBlank() ->
-                put(ProfileInput.EMAIL, "Введите почту")
-
-            request.email.length > 150 ->
-                put(ProfileInput.EMAIL, "Почта не должна превышать 150 символов")
-
-            !Patterns.EMAIL_ADDRESS.matcher(request.email).matches() ->
-                put(ProfileInput.EMAIL, "Введите корректный адрес почты")
-        }
+        UserValidator.validateLogin(request.login)?.let { put(ProfileInput.LOGIN, it) }
+        UserValidator.validateName(request.name)?.let { put(ProfileInput.NAME, it) }
+        UserValidator.validateLastName(request.lastname)?.let { put(ProfileInput.LASTNAME, it) }
+        UserValidator.validateSurname(request.surname)?.let { put(ProfileInput.SURNAME, it) }
+        UserValidator.validatePhone(request.phonenumber)?.let { put(ProfileInput.PHONE, it) }
+        UserValidator.validateEmail(request.email)?.let { put(ProfileInput.EMAIL, it) }
     }
 
     private fun showError(response: Response<*>, fallback: String) {
@@ -157,20 +112,18 @@ class ProfileViewModel : ViewModel() {
         onSuccess: () -> Unit = {}
     ) {
         error = null
-        val normalized = request.copy(
-            login = request.login.trim(),
-            name = request.name.trim(),
+        val trimmed = request.copy(
             lastname = request.lastname?.trim(),
             surname = request.surname?.trim(),
-            phonenumber = request.phonenumber.trim().removePrefix("+"),
             email = request.email.trim()
         )
-        fieldErrors = validate(normalized)
+        fieldErrors = validate(trimmed)
         if (fieldErrors.isNotEmpty()) {
             error = "Проверьте выделенные поля"
             return
         }
 
+        val normalized = trimmed.copy(phonenumber = UserValidator.normalizePhone(trimmed.phonenumber))
         performRequest("Не удалось сохранить изменения. Попробуйте ещё раз.") {
             val response = RetrofitClient.apiService.updateProfile(normalized)
 
