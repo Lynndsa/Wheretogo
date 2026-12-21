@@ -49,7 +49,7 @@ public class ProfileService {
                 ? null : request.getLastname().trim();
         String surname = request.getSurname() == null
                 ? null : request.getSurname().trim();
-        String phone = request.getPhonenumber().trim();
+        String phone = request.getPhonenumber().trim().replaceFirst("^\\+", "");
         String email = request.getEmail().trim();
 
         // Проверка заполнения обязательных полей
