@@ -2,6 +2,8 @@ package com.example.wheretogobackend.controller;
 
 import com.example.wheretogobackend.service.FavoriteService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,25 +19,26 @@ public class FavoriteController {
     }
 
     // Получение списка ID пользовательских мест, добавленных в избранное
-    @GetMapping("/{userId}")
+    @GetMapping
     public List<Long> getFavorites(
+            // Получаем JWT токен
+            @AuthenticationPrincipal Jwt jwt) {
 
-            // Получаем ID пользователя
-            @PathVariable Long userId) {
-
+        Long userId = Long.valueOf(jwt.getSubject());
         // Получение списка избранного у пользоветеля с текущим ID
         return service.getFavoriteCustomPlaceIds(userId);
     }
 
     // Добавление пользовательского места в избранное
-    @PostMapping("/{userId}/{customPlaceId}")
+    @PostMapping("/{customPlaceId}")
     public ResponseEntity<Void> add(
 
-            // Получаем ID пользователя
-            @PathVariable Long userId,
+            @AuthenticationPrincipal Jwt jwt,
 
             // Получаем ID места, которое необходимо добавить в избранное
             @PathVariable Long customPlaceId) {
+
+        Long userId = Long.valueOf(jwt.getSubject());
 
         // Добавления места в избранное
         service.add(userId, customPlaceId);
@@ -43,14 +46,15 @@ public class FavoriteController {
     }
 
     // Удаление пользовательского места из избранного
-    @DeleteMapping("/{userId}/{customPlaceId}")
+    @DeleteMapping("/{customPlaceId}")
     public ResponseEntity<Void> remove(
 
-            // Получаем ID пользователя из адреса запроса
-            @PathVariable Long userId,
+            @AuthenticationPrincipal Jwt jwt,
 
             // Получаем ID места, которое необходимо удалить из избранного
             @PathVariable Long customPlaceId) {
+
+        Long userId = Long.valueOf(jwt.getSubject());
 
         // Удаление места из избранного
         service.remove(userId, customPlaceId);

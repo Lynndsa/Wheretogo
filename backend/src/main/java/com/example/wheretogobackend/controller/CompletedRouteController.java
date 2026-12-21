@@ -3,6 +3,8 @@ package com.example.wheretogobackend.controller;
 
 import com.example.wheretogobackend.service.CompletedRouteService;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -24,10 +26,11 @@ public class CompletedRouteController {
      */
     @PutMapping("/{idRoute}")
     public ResponseEntity<Void> completeRoute(
-            @RequestParam Long idUser,
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable Integer idRoute
     ) {
-        service.completeRoute(idUser, idRoute);
+        Long userId = Long.valueOf(jwt.getSubject());
+        service.completeRoute(userId, idRoute);
 
         return ResponseEntity.noContent().build();
     }
@@ -37,10 +40,11 @@ public class CompletedRouteController {
      */
     @DeleteMapping("/{idRoute}")
     public ResponseEntity<Void> uncompleteRoute(
-            @RequestParam Long idUser,
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable Integer idRoute
     ) {
-        service.uncompleteRoute(idUser, idRoute);
+        Long userId = Long.valueOf(jwt.getSubject());
+        service.uncompleteRoute(userId, idRoute);
 
         return ResponseEntity.noContent().build();
     }
@@ -50,11 +54,12 @@ public class CompletedRouteController {
      */
     @GetMapping("/{idRoute}")
     public ResponseEntity<Boolean> isCompleted(
-            @RequestParam Long idUser,
+            @AuthenticationPrincipal Jwt jwt,
             @PathVariable Integer idRoute
     ) {
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(
-                service.isCompleted(idUser, idRoute)
+                service.isCompleted(userId, idRoute)
         );
     }
 
@@ -63,10 +68,11 @@ public class CompletedRouteController {
      */
     @GetMapping
     public ResponseEntity<List<Integer>> getCompletedRoutes(
-            @RequestParam Long idUser
+            @AuthenticationPrincipal Jwt jwt
     ) {
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(
-                service.getCompletedRouteIds(idUser)
+                service.getCompletedRouteIds(userId)
         );
     }
 
@@ -75,10 +81,11 @@ public class CompletedRouteController {
      */
     @GetMapping("/count")
     public ResponseEntity<Long> getCompletedRoutesCount(
-            @RequestParam Long idUser
+            @AuthenticationPrincipal Jwt jwt
     ) {
+        Long userId = Long.valueOf(jwt.getSubject());
         return ResponseEntity.ok(
-                service.getCompletedRoutesCount(idUser)
+                service.getCompletedRoutesCount(userId)
         );
     }
 }

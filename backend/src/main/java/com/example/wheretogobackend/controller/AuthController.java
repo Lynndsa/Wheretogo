@@ -5,6 +5,7 @@ import com.example.wheretogobackend.dto.LoginResponse;
 import com.example.wheretogobackend.dto.RegisterRequest;
 import com.example.wheretogobackend.exception.RegistrationException;
 import com.example.wheretogobackend.mysql.entity.UserEntity;
+import com.example.wheretogobackend.service.JwtService;
 import com.example.wheretogobackend.service.RegisterService;
 import com.example.wheretogobackend.service.UserService;
 import jakarta.validation.Valid;
@@ -28,6 +29,8 @@ public class AuthController {
     // Сервис для регистрации новых пользователей
     private final RegisterService registerService;
 
+    private final JwtService jwtService;
+
     // Метод для авторизации пользователя в системе
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
@@ -42,11 +45,15 @@ public class AuthController {
                 request.getPassword()
         );
 
-        // В ответе передаем идентификатор и логин авторизованного пользователя
+        String token = jwtService.generateToken(
+                user.getIdUser()
+        );
+
         return ResponseEntity.ok(
                 new LoginResponse(
                         user.getIdUser(),
-                        user.getLogin()
+                        user.getLogin(),
+                        token
                 )
         );
     }
@@ -81,10 +88,15 @@ public class AuthController {
         // Сервис выполняет создание нового пользователя и сохранение в базе данных
         UserEntity user = registerService.register(request);
         // 201 и и id и логин
+        String token = jwtService.generateToken(
+                user.getIdUser()
+        );
+
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new LoginResponse(
                         user.getIdUser(),
-                        user.getLogin()
+                        user.getLogin(),
+                        token
                 ));
     }
 }

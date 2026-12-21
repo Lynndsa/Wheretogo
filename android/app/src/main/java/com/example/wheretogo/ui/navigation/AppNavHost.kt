@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import com.example.wheretogo.data.remote.RetrofitClient
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -67,6 +69,31 @@ fun AppNavHost(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+
+    // Состояние восстановления токена
+    var tokenRestored by remember {
+        mutableStateOf(false)
+    }
+
+    // Восстанавливаем JWT из сохранённой сессии
+    LaunchedEffect(Unit) {
+        val token = SessionManager.getToken(context).first()
+
+        RetrofitClient.setToken(token)
+
+        tokenRestored = true
+    }
+
+    // Ожидаем восстановления токена
+    if (!tokenRestored) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
+        return
+    }
 
     // Общие ViewModel используются несколькими экранами.
     val attractionsViewModel: AttractionsViewModel = viewModel()
@@ -157,9 +184,18 @@ fun AppNavHost(
                         onLoginClick = {
                             navController.navigate(Destination.Login.route)
                         },
-                        onRegisterSuccess = { idUser, login ->
+                        onRegisterSuccess = { idUser, login, token ->
                             scope.launch {
-                                SessionManager.saveSession(context, idUser, login)
+
+                                SessionManager.saveSession(
+                                    context,
+                                    idUser,
+                                    login,
+                                    token
+                                )
+
+                                // Устанавливаем JWT для последующих запросов
+                                RetrofitClient.setToken(token)
 
                                 navController.navigate(Destination.Map.route) {
                                     popUpTo(Destination.Main.route) {
@@ -178,9 +214,18 @@ fun AppNavHost(
                         onRedistrationClick = {
                             navController.navigate(Destination.Registration.route)
                         },
-                        onLoginSuccess = { idUser, login ->
+                        onLoginSuccess = { idUser, login, token ->
                             scope.launch {
-                                SessionManager.saveSession(context, idUser, login)
+
+                                SessionManager.saveSession(
+                                    context,
+                                    idUser,
+                                    login,
+                                    token
+                                )
+
+                                // Устанавливаем JWT для последующих запросов
+                                RetrofitClient.setToken(token)
 
                                 navController.navigate(Destination.Map.route) {
                                     popUpTo(Destination.Main.route) {
@@ -198,6 +243,9 @@ fun AppNavHost(
                     ProfileScreen(
                         onLogout = {
                             scope.launch {
+                                // Удаляем токен из Retrofit
+                                RetrofitClient.setToken(null)
+
                                 // Очищаем сохранённую сессию пользователя
                                 SessionManager.clearSession(context)
 

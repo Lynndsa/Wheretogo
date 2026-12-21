@@ -9,6 +9,8 @@ import jakarta.validation.Valid;
 import org.springframework.validation.BindingResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,22 +20,25 @@ public class ProfileController {
 
     private final ProfileService profileService;
 
-    // Получение профиля по ID
-    @GetMapping("/{idUser}")
+    // Получение профиля по jwt токену
+    @GetMapping("/me")
     public ResponseEntity<ProfileResponse> getProfile(
-            @PathVariable Long idUser
+            @AuthenticationPrincipal Jwt jwt
     ) {
+
+        Long idUser = Long.valueOf(jwt.getSubject());
+
         return ResponseEntity.ok(
                 profileService.getProfile(idUser)
         );
     }
 
-    // Обновление профиля по ID
-    @PutMapping("/{idUser}")
+    // Обновление профиля по jwt токену
+    @PutMapping("/me")
     public ResponseEntity<ProfileResponse> updateProfile(
-            @PathVariable Long idUser,
-            @Valid @RequestBody ProfileUpdateRequest request,
-            BindingResult validation
+            BindingResult validation,
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestBody ProfileUpdateRequest request
     ) {
         var error = validation.getFieldErrors().stream()
                 .filter(field -> "NotBlank".equals(field.getCode()))
@@ -45,6 +50,9 @@ public class ProfileController {
             throw new RegistrationException(code, "EMPTY_FIELD".equals(code)
                     ? "Заполните обязательные поля" : error.getDefaultMessage());
         }
+
+        Long idUser = Long.valueOf(jwt.getSubject());
+
         return ResponseEntity.ok(
                 profileService.updateProfile(idUser, request)
         );

@@ -2,6 +2,7 @@ package com.example.wheretogo.ui.profile
 
 import android.content.Context
 import android.util.Patterns
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,7 +12,6 @@ import com.example.wheretogo.data.local.SessionManager
 import com.example.wheretogo.data.remote.RetrofitClient
 import com.example.wheretogo.data.remote.dto.ProfileResponse
 import com.example.wheretogo.data.remote.dto.ProfileUpdateRequest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
@@ -53,8 +53,10 @@ class ProfileViewModel : ViewModel() {
         when {
             request.login.isBlank() ->
                 put(ProfileInput.LOGIN, "Введите логин")
+
             request.login.length !in 3..20 ->
                 put(ProfileInput.LOGIN, "Логин должен содержать от 3 до 20 символов")
+
             !request.login.matches(lettersOnly) ->
                 put(ProfileInput.LOGIN, "Разрешены только русские и английские буквы")
         }
@@ -62,8 +64,10 @@ class ProfileViewModel : ViewModel() {
         when {
             request.name.isBlank() ->
                 put(ProfileInput.NAME, "Введите имя")
+
             request.name.length !in 3..20 ->
                 put(ProfileInput.NAME, "Имя должно содержать от 3 до 20 символов")
+
             !request.name.matches(lettersOnly) ->
                 put(ProfileInput.NAME, "Имя может содержать только буквы")
         }
@@ -79,6 +83,7 @@ class ProfileViewModel : ViewModel() {
         when {
             request.phonenumber.isBlank() ->
                 put(ProfileInput.PHONE, "Введите номер телефона")
+
             !request.phonenumber.matches(Regex("[0-9]{11}")) ->
                 put(ProfileInput.PHONE, "Введите 11 цифр, например +79001234567")
         }
@@ -86,8 +91,10 @@ class ProfileViewModel : ViewModel() {
         when {
             request.email.isBlank() ->
                 put(ProfileInput.EMAIL, "Введите почту")
+
             request.email.length > 150 ->
                 put(ProfileInput.EMAIL, "Почта не должна превышать 150 символов")
+
             !Patterns.EMAIL_ADDRESS.matcher(request.email).matches() ->
                 put(ProfileInput.EMAIL, "Введите корректный адрес почты")
         }
@@ -121,20 +128,29 @@ class ProfileViewModel : ViewModel() {
         }
     }
 
-    // Получение профиля по ID из сохранённой сессии
-    fun loadProfile(context: Context) {
-        performRequest(context, "Не удалось загрузить профиль. Попробуйте ещё раз.") { idUser ->
-            val response = RetrofitClient.apiService.getProfile(idUser)
+    // Получение профиля авторизованного пользователя
+    // Получение профиля авторизованного пользователя
+    fun loadProfile() {
+        performRequest("Не удалось загрузить профиль. Попробуйте ещё раз.") {
+
+            val response = RetrofitClient.apiService.getProfile()
+
             if (response.isSuccessful) {
                 profile = response.body()
-                if (profile == null) error = "Не удалось загрузить профиль. Попробуйте ещё раз."
+
+                if (profile == null) {
+                    error = "Сервер не вернул данные профиля"
+                }
             } else {
-                showError(response, "Не удалось загрузить профиль. Попробуйте ещё раз.")
+                showError(
+                    response,
+                    "Не удалось загрузить профиль. Попробуйте ещё раз."
+                )
             }
         }
     }
 
-    // Обновление профиля по ID из сохранённой сессии
+    // Обновление профиля авторизованного пользователя
     fun updateProfile(
         context: Context,
         request: ProfileUpdateRequest,
@@ -155,34 +171,40 @@ class ProfileViewModel : ViewModel() {
             return
         }
 
-        performRequest(context, "Не удалось сохранить изменения. Попробуйте ещё раз.") { idUser ->
-            val response = RetrofitClient.apiService.updateProfile(idUser, normalized)
+        performRequest("Не удалось сохранить изменения. Попробуйте ещё раз.") {
+            val response = RetrofitClient.apiService.updateProfile(normalized)
+
             if (!response.isSuccessful) {
                 showError(response, "Не удалось сохранить изменения. Попробуйте ещё раз.")
                 return@performRequest
             }
+
             val updated = response.body()
+
             if (updated == null) {
                 error = "Не удалось получить обновлённый профиль"
                 return@performRequest
             }
+
             profile = updated
-            SessionManager.saveSession(context, idUser, updated.login)
+
+            // Обновляем логин без изменения JWT-токена
+            SessionManager.updateLogin(context, updated.login)
+
             onSuccess()
         }
     }
 
-    private fun performRequest(context: Context, fallback: String, action: suspend (Long) -> Unit) {
+    private fun performRequest(
+        fallback: String,
+        action: suspend () -> Unit
+    ) {
         viewModelScope.launch {
             isLoading = true
             error = null
+
             try {
-                val idUser = SessionManager.getUserId(context).first()
-                if (idUser == null) {
-                    error = "Войдите в аккаунт заново"
-                } else {
-                    action(idUser)
-                }
+                action()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {

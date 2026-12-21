@@ -73,14 +73,14 @@ class AttractionsViewModel(application: Application) :
                 .collectLatest { id ->
                     userId = id
                     favoriteIds = emptySet()      // сбрасываем чужое избранное
-                    if (id != null) fetchFavorites(id)
+                    if (id != null) fetchFavorites()
                 }
         }
     }
 
-    private suspend fun fetchFavorites(uid: Long) {
+    private suspend fun fetchFavorites() {
         try {
-            val response = RetrofitClient.apiService.getFavorites(uid)
+            val response = RetrofitClient.apiService.getFavorites()
             if (response.isSuccessful) {
                 favoriteIds = response.body().orEmpty().toSet()
             }
@@ -108,9 +108,9 @@ class AttractionsViewModel(application: Application) :
         viewModelScope.launch {
             try {
                 val response = if (wasFavorite) {
-                    RetrofitClient.apiService.removeFavorite(uid, id)
+                    RetrofitClient.apiService.removeFavorite(id)
                 } else {
-                    RetrofitClient.apiService.addFavorite(uid, id)
+                    RetrofitClient.apiService.addFavorite(id)
                 }
 
                 if (!response.isSuccessful) {
@@ -134,7 +134,7 @@ class AttractionsViewModel(application: Application) :
     }
     // Удаление достопримечательности из избранного свайпом
     fun removeFavoriteFromList(place: PlaceItem) {
-        val uid = userId ?: run {
+        if (userId == null) {
             Log.e("FAV_ERROR", "Пользователь не авторизован")
             return
         }
@@ -148,7 +148,7 @@ class AttractionsViewModel(application: Application) :
 
         viewModelScope.launch {
             try {
-                val response = RetrofitClient.apiService.removeFavorite(uid, id)
+                val response = RetrofitClient.apiService.removeFavorite(id)
 
                 if (!response.isSuccessful) {
                     Log.e(

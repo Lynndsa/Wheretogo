@@ -34,15 +34,12 @@ interface ApiService {
     ): Response<LoginResponse>
 
     // Получение профиля по ID
-    @GET("api/profile/{idUser}")
-    suspend fun getProfile(
-        @Path("idUser") idUser: Long
-    ): Response<ProfileResponse>
+    @GET("api/profile/me")
+    suspend fun getProfile(): Response<ProfileResponse>
 
     // Обновление профиля по ID
-    @PUT("api/profile/{idUser}")
+    @PUT("api/profile/me")
     suspend fun updateProfile(
-        @Path("idUser") idUser: Long,
         @Body request: ProfileUpdateRequest
     ): Response<ProfileResponse>
 
@@ -50,18 +47,16 @@ interface ApiService {
     @GET("api/v1/custom-places")
     suspend fun getDataBase(): Response<List<PlaceItem>>
 
-    @GET("api/favorites/{userId}")
-    suspend fun getFavorites(@Path("userId") userId: Long): Response<List<Long>>
+    @GET("api/favorites")
+    suspend fun getFavorites(): Response<List<Long>>
 
-    @POST("api/favorites/{userId}/{customPlaceId}")
+    @POST("api/favorites/{customPlaceId}")
     suspend fun addFavorite(
-        @Path("userId") userId: Long,
         @Path("customPlaceId") customPlaceId: Long
     ): Response<Unit>
 
-    @DELETE("api/favorites/{userId}/{customPlaceId}")
+    @DELETE("api/favorites/{customPlaceId}")
     suspend fun removeFavorite(
-        @Path("userId") userId: Long,
         @Path("customPlaceId") customPlaceId: Long
     ): Response<Unit>
 
@@ -69,69 +64,58 @@ interface ApiService {
 
     @POST("api/routes")
     suspend fun createRoute(
-        @Query("userId") userId: Long,
         @Body request: RouteCreateRequest
     ): Response<RouteResponse>
 
     @GET("api/routes/my")
-    suspend fun getMyRoutes(@Query("userId") userId: Long): Response<List<RouteResponse>>
+    suspend fun getMyRoutes(): Response<List<RouteResponse>>
 
     @GET("api/routes/public")
     suspend fun getPublicRoutes(): Response<List<RouteResponse>>
 
     @GET("api/routes/{idRoute}")
-    suspend fun getRoute(
-        @Path("idRoute") idRoute: Int,
-        @Query("userId") userId: Long
-    ): Response<RouteResponse>
+    suspend fun getRoute(): Response<RouteResponse>
 
     @PUT("api/routes/{idRoute}")
     suspend fun updateRoute(
         @Path("idRoute") idRoute: Int,
-        @Query("userId") userId: Long,
         @Body request: RouteUpdateRequest
     ): Response<RouteResponse>
 
     @DELETE("api/routes/{idRoute}")
     suspend fun deleteRoute(
-        @Path("idRoute") idRoute: Int,
-        @Query("userId") userId: Long
+        @Path("idRoute") idRoute: Int
     ): Response<Unit>
 
     @POST("api/routes/{idRoute}/places/{idCustomPlace}")
     suspend fun addPlaceToRoute(
         @Path("idRoute") idRoute: Int,
-        @Path("idCustomPlace") idCustomPlace: Long,
-        @Query("userId") userId: Long
+        @Path("idCustomPlace") idCustomPlace: Long
     ): Response<RouteResponse>
 
     @DELETE("api/routes/{idRoute}/places/{idCustomPlace}")
     suspend fun removePlaceFromRoute(
         @Path("idRoute") idRoute: Int,
-        @Path("idCustomPlace") idCustomPlace: Long,
-        @Query("userId") userId: Long
+        @Path("idCustomPlace") idCustomPlace: Long
     ): Response<RouteResponse>
 
     @PUT("api/routes/{idRoute}/places/order")
     suspend fun reorderRoutePlaces(
         @Path("idRoute") idRoute: Int,
-        @Query("userId") userId: Long,
         @Body orderedPlaceIds: List<Long>
     ): Response<RouteResponse>
     // ---------- Пройденные маршруты ----------
 
     @GET("api/completed-routes")
-    suspend fun getCompletedRouteIds(@Query("idUser") idUser: Long): Response<List<Int>>
+    suspend fun getCompletedRouteIds(): Response<List<Int>>
 
     @PUT("api/completed-routes/{idRoute}")
     suspend fun completeRoute(
-        @Path("idRoute") idRoute: Int,
-        @Query("idUser") idUser: Long
+        @Path("idRoute") idRoute: Int
     ): Response<Unit>
 
     @DELETE("api/completed-routes/{idRoute}")
     suspend fun uncompleteRoute(
-        @Path("idRoute") idRoute: Int,
-        @Query("idUser") idUser: Long
+        @Path("idRoute") idRoute: Int
     ): Response<Unit>
 }
