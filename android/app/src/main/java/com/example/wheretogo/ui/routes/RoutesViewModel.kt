@@ -78,24 +78,33 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
 
     // Загружаем все отметки одним запросом, независимо от списка личных маршрутов.
     fun loadCompletedRoutes() {
-        val uid = userId ?: return
+        if (userId == null) return
         if (completionBusy || completedRouteIds != null) return
+
         updateCompletion {
-            val response = api.getCompletedRouteIds(uid)
+            val response = api.getCompletedRouteIds()
+
             if (!response.isSuccessful) throw retrofit2.HttpException(response)
+
             checkNotNull(response.body()).toSet()
         }
     }
 
     // Меняем локальный статус только после успешного ответа сервера.
     fun toggleRouteCompleted(idRoute: Int) {
-        val uid = userId ?: return
+        if (userId == null) return
+
         val ids = completedRouteIds ?: return
         if (completionBusy) return
+
         updateCompletion {
-            val response = if (idRoute in ids) api.uncompleteRoute(idRoute, uid)
-            else api.completeRoute(idRoute, uid)
+            val response = if (idRoute in ids)
+                api.uncompleteRoute(idRoute)
+            else
+                api.completeRoute(idRoute)
+
             if (!response.isSuccessful) throw retrofit2.HttpException(response)
+
             if (idRoute in ids) ids - idRoute else ids + idRoute
         }
     }
@@ -199,7 +208,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                 errorMessage = null
 
                 val response: Response<List<RouteResponse>> =
-                    api.getMyRoutes(uid)
+                    api.getMyRoutes()
 
                 // Проверяем, что пользователь не сменился
                 if (userId != uid) return@launch
@@ -241,9 +250,8 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         placeIds: List<Long>,
         onSuccess: () -> Unit = {}
     ) {
-        mutate(onSuccess) { uid ->
+        mutate(onSuccess) {
             api.createRoute(
-                uid,
                 RouteCreateRequest(
                     name,
                     description,
@@ -261,10 +269,9 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         isPublic: Boolean,
         onSuccess: () -> Unit = {}
     ) {
-        mutate(onSuccess) { uid ->
+        mutate(onSuccess) {
             api.updateRoute(
                 idRoute,
-                uid,
                 RouteUpdateRequest(
                     name,
                     description,
@@ -285,7 +292,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
 
         viewModelScope.launch {
             val failure = try {
-                if (api.deleteRoute(idRoute, uid).isSuccessful) null
+                if (api.deleteRoute(idRoute).isSuccessful) null
                 else "Не удалось удалить маршрут"
             } catch (e: CancellationException) {
                 throw e
@@ -313,14 +320,14 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         idCustomPlace: Long,
         onSuccess: () -> Unit = {}
     ) {
-        mutate(onSuccess) { uid ->
-            api.addPlaceToRoute(idRoute, idCustomPlace, uid)
+        mutate(onSuccess) {
+            api.addPlaceToRoute(idRoute, idCustomPlace)
         }
     }
 
     fun removePlace(idRoute: Int, idCustomPlace: Long) {
-        mutate { uid ->
-            api.removePlaceFromRoute(idRoute, idCustomPlace, uid)
+        mutate {
+            api.removePlaceFromRoute(idRoute, idCustomPlace)
         }
     }
 
@@ -328,10 +335,9 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         idRoute: Int,
         orderedPlaceIds: List<Long>
     ) {
-        mutate { uid ->
+        mutate {
             api.reorderRoutePlaces(
                 idRoute,
-                uid,
                 orderedPlaceIds
             )
         }
@@ -373,7 +379,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                     return@launch
                 }
                 check(userId == uid && routes.find { it.id == idRoute }?.placeIds == ids)
-                val response = api.reorderRoutePlaces(idRoute, uid, order)
+                val response = api.reorderRoutePlaces(idRoute, order)
                 if (!response.isSuccessful) error("Ошибка сохранения: HTTP ${response.code()}")
                 val updated = response.body() ?: error("Сервер не вернул маршрут")
                 if (userId == uid) {
@@ -404,7 +410,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun mutate(
         onSuccess: () -> Unit = {},
-        request: suspend (Long) -> Response<*>
+        request: suspend () -> Response<*>
     ) {
         if (isMutating) return
         val uid = userId ?: run {
@@ -421,7 +427,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         isMutating = true
         viewModelScope.launch {
             try {
-                val response = request(uid)
+                val response = request()
 
                 if (userId != uid) return@launch
 

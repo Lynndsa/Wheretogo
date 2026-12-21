@@ -68,7 +68,7 @@ interface ApiService {
     ): Response<RouteResponse>
 
     @GET("api/routes/my")
-    suspend fun getMyRoutes(@Query("userId") userId: Long): Response<List<RouteResponse>>
+    suspend fun getMyRoutes(): Response<List<RouteResponse>>
 
     @GET("api/routes/public")
     suspend fun getPublicRoutes(): Response<List<RouteResponse>>
