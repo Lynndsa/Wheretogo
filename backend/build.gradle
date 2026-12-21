@@ -40,8 +40,14 @@ dependencies {
     runtimeOnly 'com.mysql:mysql-connector-j'
     runtimeOnly 'com.h2database:h2'
 
-    //Security
-    implementation 'org.springframework.security:spring-security-crypto'
+    // Spring Security
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+
+    // Проверка JWT
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+
+    // Тестирование безопасности
+    testImplementation 'org.springframework.security:spring-security-test'
 
     //
     implementation("org.springframework.boot:spring-boot-starter-validation")

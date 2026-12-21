@@ -64,7 +64,7 @@ class LoginViewModel : ViewModel() {
     fun login(
         login: String,
         password: String,
-        onSuccess: (Long, String) -> Unit
+        onSuccess: (Long, String, String) -> Unit
     ) {
 
         // Локальная проверка полей
@@ -110,7 +110,7 @@ class LoginViewModel : ViewModel() {
 
                     if (result != null) {
                         // Вход выполнен: отдаём id и логин наружу (в LoginWindow -> навигация).
-                        onSuccess(result.idUser, result.login)
+                        onSuccess(result.idUser, result.login, result.token)
                     } else {
                         error = "Сервер вернул пустой ответ"
                     }

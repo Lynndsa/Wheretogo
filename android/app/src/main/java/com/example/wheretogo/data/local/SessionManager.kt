@@ -18,8 +18,18 @@ object SessionManager {
     private val USER_LOGIN = stringPreferencesKey("user_login")
     private val USER_ID = longPreferencesKey("user_id")
 
+    private val USER_TOKEN = stringPreferencesKey("user_token")
+
+    fun getToken(context: Context): Flow<String?> =
+        context.dataStore.data.map {
+            it[USER_TOKEN]
+        }
+
     fun isLoggedIn(context: Context): Flow<Boolean> =
-        context.dataStore.data.map { it[IS_LOGGED_IN] ?: false }
+        context.dataStore.data.map {
+            it[IS_LOGGED_IN] == true &&
+                    !it[USER_TOKEN].isNullOrBlank()
+        }
 
     fun getUserLogin(context: Context): Flow<String?> =
         context.dataStore.data.map { it[USER_LOGIN] }
@@ -27,11 +37,17 @@ object SessionManager {
     fun getUserId(context: Context): Flow<Long?> =
         context.dataStore.data.map { it[USER_ID] }
 
-    suspend fun saveSession(context: Context, idUser: Long, login: String) {
+    suspend fun saveSession(
+        context: Context,
+        idUser: Long,
+        login: String,
+        token: String
+    ) {
         context.dataStore.edit {
             it[IS_LOGGED_IN] = true
             it[USER_ID] = idUser
             it[USER_LOGIN] = login
+            it[USER_TOKEN] = token
         }
     }
 
@@ -40,6 +56,17 @@ object SessionManager {
             it[IS_LOGGED_IN] = false
             it.remove(USER_LOGIN)
             it.remove(USER_ID)
+            it.remove(USER_TOKEN)
+        }
+    }
+
+    // Обновление логина без изменения токена и ID пользователя
+    suspend fun updateLogin(
+        context: Context,
+        login: String
+    ) {
+        context.dataStore.edit {
+            it[USER_LOGIN] = login
         }
     }
 }

@@ -19,7 +19,7 @@ import com.example.wheretogo.ui.theme.AuthErrorStyle
 @Composable
 fun RegistrationWindow(
     onLoginClick: () -> Unit,
-    onRegisterSuccess: (Long, String) -> Unit,
+    onRegisterSuccess: (Long, String, String) -> Unit,
     viewModel: RegisterViewModel = viewModel()
 ) {
     // Введённые данные передаются во ViewModel при отправке формы.
@@ -45,7 +45,9 @@ fun RegistrationWindow(
         // Сохраняем исходный контракт регистрации и переход после успеха.
         AuthSubmit("Зарегистрироваться", viewModel.isLoading) {
             viewModel.register(name, phone = number, email, password, confirmPassword,
-                onSuccess = { idUser, login -> onRegisterSuccess(idUser, login) })
+                onSuccess = { idUser, login, token ->
+                    onRegisterSuccess(idUser, login, token)
+                })
         }
         AuthSwitch("Уже есть аккаунт?", "Войти", enabled, onLoginClick)
     }

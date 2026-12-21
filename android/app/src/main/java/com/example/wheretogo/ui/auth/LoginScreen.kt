@@ -17,7 +17,7 @@ import com.example.wheretogo.ui.theme.AuthErrorStyle
 @Composable
 fun LoginWindow(
     onRedistrationClick: () -> Unit,
-    onLoginSuccess: (Long, String) -> Unit,
+    onLoginSuccess: (Long, String, String) -> Unit,
     viewModel: LoginViewModel = viewModel()
 ) {
     // Пароль хранится только в локальном состоянии, не в сохранённом состоянии экрана.
@@ -33,7 +33,7 @@ fun LoginWindow(
         // Общая ошибка запроса не относится к конкретному полю.
         viewModel.error?.let { Text(it, style = AuthErrorStyle) }
         AuthSubmit("Войти", viewModel.isLoading) {
-            viewModel.login(name, password, onSuccess = { idUser, login -> onLoginSuccess(idUser, login) })
+            viewModel.login(name, password, onSuccess = onLoginSuccess)
         }
         AuthSwitch("Нет аккаунта?", "Зарегистрироваться", enabled, onRedistrationClick)
     }

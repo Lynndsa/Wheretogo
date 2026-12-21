@@ -46,7 +46,7 @@ fun ProfileScreen(
 ) {
     val context = LocalContext.current
     // Загружаем профиль при открытии экрана.
-    LaunchedEffect(Unit) { viewModel.loadProfile(context) }
+    LaunchedEffect(Unit) { viewModel.loadProfile() }
     val profile = viewModel.profile
     val isLoading = viewModel.isLoading
     val error = viewModel.error

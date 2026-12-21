@@ -11,7 +11,6 @@ import com.example.wheretogo.data.local.SessionManager
 import com.example.wheretogo.data.remote.RetrofitClient
 import com.example.wheretogo.data.remote.dto.ProfileResponse
 import com.example.wheretogo.data.remote.dto.ProfileUpdateRequest
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class ProfileViewModel : ViewModel() {
@@ -25,17 +24,14 @@ class ProfileViewModel : ViewModel() {
     var error by mutableStateOf<String?>(null)
         private set
 
-    // Получение профиля по ID из сохранённой сессии
-    fun loadProfile(context: Context) {
+    // Получение профиля авторизованного пользователя
+    fun loadProfile() {
         viewModelScope.launch {
             isLoading = true
             error = null
 
             try {
-                val idUser = SessionManager.getUserId(context).first()
-                    ?: throw Exception("ID пользователя не найден. Войдите заново.")
-
-                val response = RetrofitClient.apiService.getProfile(idUser)
+                val response = RetrofitClient.apiService.getProfile()
 
                 if (response.isSuccessful) {
                     profile = response.body()
@@ -55,7 +51,7 @@ class ProfileViewModel : ViewModel() {
         }
     }
 
-    // Обновление профиля по ID из сохранённой сессии
+    // Обновление профиля авторизованного пользователя
     fun updateProfile(
         context: Context,
         request: ProfileUpdateRequest,
@@ -66,11 +62,7 @@ class ProfileViewModel : ViewModel() {
             error = null
 
             try {
-                val idUser = SessionManager.getUserId(context).first()
-                    ?: throw Exception("ID пользователя не найден. Войдите заново.")
-
                 val response = RetrofitClient.apiService.updateProfile(
-                    idUser = idUser,
                     request = request
                 )
 
@@ -80,10 +72,9 @@ class ProfileViewModel : ViewModel() {
                     if (updatedProfile != null) {
                         profile = updatedProfile
 
-                        // Обновляем логин в сессии, ID остаётся прежним
-                        SessionManager.saveSession(
+                        // Обновляем логин пользователя в сохранённой сессии
+                        SessionManager.updateLogin(
                             context,
-                            idUser,
                             updatedProfile.login
                         )
 

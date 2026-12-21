@@ -84,7 +84,7 @@ class RegisterViewModel : ViewModel() {
         email: String,
         password: String,
         confirmPassword: String,
-        onSuccess: (Long, String) -> Unit
+        onSuccess: (Long, String, String) -> Unit
     ) {
 
         // ---------- Локальная проверка. Каждое поле проверяется независимо ----------
@@ -182,7 +182,7 @@ class RegisterViewModel : ViewModel() {
 
                     if (result != null) {
                         // Отдаём id и логин наружу (экран -> навигация).
-                        onSuccess(result.idUser, result.login)
+                        onSuccess(result.idUser, result.login, result.token)
                     } else {
                         error = "Сервер вернул пустой ответ"
                     }

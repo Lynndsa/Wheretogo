@@ -6,6 +6,8 @@ import com.example.wheretogobackend.dto.ProfileUpdateRequest;
 import com.example.wheretogobackend.service.ProfileService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -15,22 +17,28 @@ public class ProfileController {
 
     private final ProfileService profileService;
 
-    // Получение профиля по ID
-    @GetMapping("/{idUser}")
+    // Получение профиля по jwt токену
+    @GetMapping("/me")
     public ResponseEntity<ProfileResponse> getProfile(
-            @PathVariable Long idUser
+            @AuthenticationPrincipal Jwt jwt
     ) {
+
+        Long idUser = Long.valueOf(jwt.getSubject());
+
         return ResponseEntity.ok(
                 profileService.getProfile(idUser)
         );
     }
 
-    // Обновление профиля по ID
-    @PutMapping("/{idUser}")
+    // Обновление профиля по jwt токену
+    @PutMapping("/me")
     public ResponseEntity<ProfileResponse> updateProfile(
-            @PathVariable Long idUser,
+            @AuthenticationPrincipal Jwt jwt,
             @RequestBody ProfileUpdateRequest request
     ) {
+
+        Long idUser = Long.valueOf(jwt.getSubject());
+
         return ResponseEntity.ok(
                 profileService.updateProfile(idUser, request)
         );
