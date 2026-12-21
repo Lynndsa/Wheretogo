@@ -17,8 +17,8 @@ object RetrofitClient {
 
     /*Для того чтобы определить адрес для локального тестирования, необходимо запустить cmd и ввести команду ipconfig.
     * Там находим параметр "Адаптер беспроводной локальной сети Беспроводная сеть"*/
-    const val BASE_URL = "http://172.25.25.219:8080/"
-    //const val BASE_URL = "https://wheretogo-00tp.onrender.com/"
+    //const val BASE_URL = "http://172.25.25.219:8080/"
+    const val BASE_URL = "https://wheretogo-00tp.onrender.com/"
     private lateinit var appContext: Context
 
     private val refreshLock = Any()
