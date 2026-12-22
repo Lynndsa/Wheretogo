@@ -59,12 +59,10 @@ class ReadyRoutesViewModel : ViewModel() {
                 routes = loadReadyRoutes(RetrofitClient.apiService)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: HttpException) {
-                error = "Не удалось загрузить маршруты. Код ответа — ${e.code()}."
             } catch (e: IOException) {
-                error = "Не удалось связаться с сервером. Проверьте подключение к интернету."
+                error = "Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз."
             } catch (e: Exception) {
-                error = "Не удалось прочитать список маршрутов."
+                error = "Не удалось загрузить маршруты. Попробуйте ещё раз."
             } finally {
                 loading = false
             }
