@@ -102,45 +102,10 @@ class LoginViewModel : ViewModel() {
                         error = "Не удалось войти. Попробуйте ещё раз."
                     }
                 } else {
-                    // HTTP не 2xx. Сервер присылает JSON с полями code и message.
-
-                    // Читаем тело ответа только один раз
-                    // (errorBody().string() вычитывает поток, повторно его прочитать нельзя).
-                    val responseBody =
-                        response.errorBody()?.string().orEmpty()
-
-
-                    // Если тело не JSON или пустое — берём пустой объект, ниже сработают значения по умолчанию.
-                    val json = try {
-                        JSONObject(responseBody)
-                    } catch (e: Exception) {
-                        JSONObject()
-                    }
-
-                    val code = json.optString("code")       // машинный код ошибки
-                    val message = json.optString("message") // текст от сервера (может быть пустым)
-
-                    // По коду выбираем, к какому полю привязать ошибку.
-                    // message.ifBlank { ... } — если сервер не прислал текст, берём свой запасной.
-                    when (code) {
-
-                        "LOGIN_NOT_EXIST" -> {
-                            // Такого пользователя нет -> ошибка под полем имени.
-                            loginError = message.ifBlank {
-                                "Пользователь с таким логином не найден"
-                            }
-                        }
-
-                        "PASSWORD_EXIST" -> {
-                            // Судя по сообщению, пароль неверный -> ошибка под полем пароля.
-                            // (Название кода выглядит как «пароль существует», но здесь
-                            // трактуется как «пароль неверный».)
-                            passwordError = message.ifBlank {
-                                "Неверный пароль"
-                            }
-                        }
-
-                        else -> error = "Не удалось войти. Попробуйте ещё раз."
+                    // Единое сообщение при неверном логине или пароле
+                    error = when (response.code()) {
+                        401 -> "Неверный логин или пароль"
+                        else -> "Не удалось войти. Попробуйте ещё раз."
                     }
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {

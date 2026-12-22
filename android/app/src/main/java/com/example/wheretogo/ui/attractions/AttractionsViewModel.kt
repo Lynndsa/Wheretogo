@@ -87,7 +87,7 @@ class AttractionsViewModel(application: Application) :
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            e.message
+            Log.e("FAV_ERROR", "Ошибка загрузки избранного", e)
         }
     }
     fun toggleFavorite(place: PlaceItem) {
