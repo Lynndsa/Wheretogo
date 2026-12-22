@@ -16,7 +16,7 @@ public class RegistrationExceptionHandler {
         HttpStatus status = switch (code) {
             case "PHONE_ERROR", "LOGIN_ERROR", "EMAIL_ERROR" -> HttpStatus.CONFLICT;
             case "USER_NOT_FOUND", "PROFILE_NOT_FOUND" -> HttpStatus.NOT_FOUND;
-            case "LOGIN_NOT_EXIST", "PASSWORD_EXIST" -> HttpStatus.UNAUTHORIZED;
+            case "INVALID_CREDENTIALS" -> HttpStatus.UNAUTHORIZED;
             default -> HttpStatus.BAD_REQUEST;
         };
         return ResponseEntity.status(status).body(Map.of("code", code, "message", message));

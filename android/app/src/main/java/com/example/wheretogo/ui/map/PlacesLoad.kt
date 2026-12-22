@@ -18,16 +18,21 @@ internal suspend fun loadPlaces(api: ApiService, previous: List<PlaceItem>): Pla
         val response = api.getDataBase()
         val body = response.body()
         when {
-            !response.isSuccessful -> PlacesLoad(previous, "Ошибка сервера: ${response.code()}")
-            body == null -> PlacesLoad(previous, "Сервер вернул пустой ответ")
+            !response.isSuccessful || body == null -> PlacesLoad(
+                previous, "Не удалось загрузить список мест. Попробуйте ещё раз."
+            )
             else -> PlacesLoad(body)
         }
     } catch (exception: CancellationException) {
         throw exception
     } catch (exception: IOException) {
-        PlacesLoad(previous, "Нет соединения с сервером", exception)
+        PlacesLoad(
+            previous,
+            "Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз.",
+            exception
+        )
     } catch (exception: JsonParseException) {
-        PlacesLoad(previous, "Некорректный ответ сервера", exception)
+        PlacesLoad(previous, "Не удалось загрузить список мест. Попробуйте ещё раз.", exception)
     } catch (exception: IllegalStateException) {
-        PlacesLoad(previous, "Некорректный ответ сервера", exception)
+        PlacesLoad(previous, "Не удалось загрузить список мест. Попробуйте ещё раз.", exception)
     }

@@ -18,14 +18,18 @@ public class UserService {
     // Компонент для проверки пароля с сохранённым хешем
     private final PasswordEncoder passwordEncoder;
 
+    // Единая ошибка авторизации для неверного логина или пароля
+    private RegistrationException invalidCredentials() {
+        return new RegistrationException(
+                "INVALID_CREDENTIALS",
+                "Неверный логин или пароль"
+        );
+    }
+
     // Поиск пользователя по логину
     public UserEntity getUser(String login) {
         return userRepository.findByLogin(login)
-                // Если пользователь не найден, выбрасывается исключение
-                .orElseThrow(() -> new RegistrationException(
-                        "LOGIN_NOT_EXIST",
-                        "Пользователь с таким логином не найден"
-                ));
+                .orElseThrow(this::invalidCredentials);
     }
 
     // Метод авторизации пользователя по логину и паролю
@@ -39,11 +43,7 @@ public class UserService {
 
         // Сравнение введённого пароля с сохранённым хешем
         if (!passwordEncoder.matches(rawPassword, storedHash)) {
-            // Если пароли не совпадают, выбрасывается исключение
-            throw new RegistrationException(
-                    "PASSWORD_EXIST",
-                    "Неверный пароль"
-            );
+            throw invalidCredentials();
         }
 
         // Возвращается найденный пользователь

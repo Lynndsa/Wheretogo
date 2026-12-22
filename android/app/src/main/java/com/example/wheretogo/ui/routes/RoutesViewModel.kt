@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import retrofit2.Response
+import java.io.IOException
 
 class RoutesViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -217,16 +218,21 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                     routeResponses = response.body().orEmpty()
                     updateRouteData()
                 } else {
-                    errorMessage =
-                        "Не удалось загрузить маршруты: ${response.code()}"
+                    Log.e("ROUTE_ERROR", "Ошибка загрузки маршрутов: HTTP ${response.code()}")
+                    errorMessage = "Не удалось загрузить маршруты. Попробуйте ещё раз."
                 }
 
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: Exception) {
+            } catch (e: IOException) {
+                Log.e("ROUTE_ERROR", "Ошибка соединения", e)
                 if (userId == uid) {
-                    errorMessage =
-                        "Ошибка загрузки маршрутов: ${e.message}"
+                    errorMessage = "Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз."
+                }
+            } catch (e: Exception) {
+                Log.e("ROUTE_ERROR", "Ошибка загрузки маршрутов", e)
+                if (userId == uid) {
+                    errorMessage = "Не удалось загрузить маршруты. Попробуйте ещё раз."
                 }
             } finally {
                 if (userId == uid) {
@@ -446,7 +452,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                         403 -> "Это не ваш маршрут"
                         404 -> "Маршрут или место не найдено"
                         409 -> "Место уже есть в маршруте"
-                        else -> "Ошибка сервера: ${response.code()}"
+                        else -> "Не удалось изменить маршрут. Попробуйте ещё раз."
                     }
                 }
 
