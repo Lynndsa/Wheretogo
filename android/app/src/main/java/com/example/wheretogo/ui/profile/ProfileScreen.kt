@@ -93,7 +93,9 @@ fun ProfileScreen(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(name.ifBlank { "Личный кабинет" }, style = ProfileNameStyle)
-                    if (login.isNotBlank()) Text("@$login", style = ProfileMutedStyle)
+                    if (profile != null && profile.login.isNotBlank()) {
+                        Text("@${profile.login}", style = ProfileMutedStyle)
+                    }
                 }
             }
         }
