@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -24,7 +25,13 @@ import com.example.wheretogo.ui.theme.*
 /** Показывает доступные места для добавления в уже открытый маршрут. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddPlaceBottomSheet(availablePlaces: List<PlaceItem>, actionError: String?, onAddPlace: (PlaceItem) -> Unit, onDismiss: () -> Unit) {
+fun AddPlaceBottomSheet(
+    availablePlaces: List<PlaceItem>,
+    actionError: String?,
+    busy: Boolean,
+    onAddPlace: (PlaceItem) -> Unit,
+    onDismiss: () -> Unit
+) {
     var query by remember { mutableStateOf("") }
     val imageLoader = rememberAttractionImageLoader()
     val filtered = remember(availablePlaces, query) {
@@ -58,7 +65,16 @@ fun AddPlaceBottomSheet(availablePlaces: List<PlaceItem>, actionError: String?, 
                                     Text(place.name ?: "Место #${place.id}", color = ButtonColor, style = RouteStopStyle)
                                     if (!place.address.isNullOrBlank()) Text(place.address.orEmpty(), style = RouteCaptionStyle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
-                                FilledIconButton(onClick = { onAddPlace(place) }, colors = IconButtonDefaults.filledIconButtonColors(containerColor = ButtonColor, contentColor = SurfaceColor)) {
+                                FilledIconButton(
+                                    onClick = { onAddPlace(place) },
+                                    enabled = !busy,
+                                    colors = IconButtonDefaults.filledIconButtonColors(
+                                        containerColor = ButtonColor,
+                                        contentColor = SurfaceColor,
+                                        disabledContainerColor = Color(0xFFD9D9D9),
+                                        disabledContentColor = Color(0xFF969696)
+                                    )
+                                ) {
                                     Icon(Icons.Default.Add, "Добавить ${place.name.orEmpty()}")
                                 }
                             }
