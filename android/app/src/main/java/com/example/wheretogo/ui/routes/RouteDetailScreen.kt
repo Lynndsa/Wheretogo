@@ -398,6 +398,7 @@ fun RouteDetailScreen(
         AddPlaceBottomSheet(
             availablePlaces = availablePlaces,
             actionError = actionError,
+            busy = routesViewModel.isMutating || routesViewModel.isLoading,
             onAddPlace = { place -> routesViewModel.addPlace(route.id, place.id) },
             onDismiss = { showAddPlaceDialog = false }
         )
