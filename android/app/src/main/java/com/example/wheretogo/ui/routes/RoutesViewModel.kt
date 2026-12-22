@@ -246,7 +246,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
      * Обновляем отображаемые данные маршрутов.
      */
     private fun updateRouteData() {
-        routes = routeResponses.map { toRouteData(it) }
+        routes = routeResponses.map { it.toRouteData(::getPlaceName) }
     }
 
     fun createRoute(
@@ -389,7 +389,7 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
                 if (!response.isSuccessful) error("Ошибка сохранения: HTTP ${response.code()}")
                 val updated = response.body() ?: error("Сервер не вернул маршрут")
                 if (userId == uid) {
-                    routes = routes.map { if (it.id == idRoute) toRouteData(updated) else it }
+                    routes = routes.map { if (it.id == idRoute) updated.toRouteData(::getPlaceName) else it }
                     optimizationMessage = "Маршрут оптимизирован"
                 }
             } catch (e: CancellationException) {
@@ -474,24 +474,16 @@ class RoutesViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /**
-     * Преобразуем ответ сервера в данные для интерфейса.
-     */
-    private fun toRouteData(route: RouteResponse): RouteData {
-        val sorted = route.places.orEmpty()
-            .sortedBy { it.position }
+}
 
-        val chain = sorted.joinToString(" → ") {
-            getPlaceName(it.idCustomPlace)
-        }
-
-        return RouteData(
-            id = route.idRoute,
-            title = route.name,
-            description = chain.ifEmpty {
-                route.description.orEmpty()
-            },
-            placeIds = sorted.map { it.idCustomPlace }
-        )
-    }
+internal fun RouteResponse.toRouteData(getPlaceName: (Long) -> String): RouteData {
+    val ids = places.orEmpty().sortedBy { it.position }.map { it.idCustomPlace }
+    return RouteData(
+        id = idRoute,
+        title = name,
+        description = description.orEmpty().ifBlank {
+            ids.joinToString(" → ", transform = getPlaceName)
+        },
+        placeIds = ids
+    )
 }
