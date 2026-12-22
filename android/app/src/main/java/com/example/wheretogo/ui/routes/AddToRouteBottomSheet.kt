@@ -54,7 +54,10 @@ fun AddToRouteBottomSheet(
             if (creating) {
                 OutlinedTextField(
                     value = name,
-                    onValueChange = { name = it },
+                    onValueChange = { name = it.take(100) },
+                    supportingText = {
+                        Text("Не более 100 символов (${name.length}/100)")
+                    },
                     label = { Text("Название маршрута", style = TextStyle) },
                     textStyle = TextStyle,
                     shape = InputFieldShape,
