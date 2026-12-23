@@ -24,8 +24,6 @@ import com.example.wheretogo.BuildConfig
 import com.example.wheretogo.data.local.OfflineMapManager
 import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.data.repository.PlacesRepository
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.geometry.LatLngBounds
 
@@ -167,30 +165,28 @@ private fun StartOfflineMapDownload(
     }
 
     LaunchedEffect(offlineMapManager, styleUrl) {
-        withContext(Dispatchers.IO) {
-            val spbBounds = LatLngBounds.Builder()
-                .include(
-                    LatLng(
-                        OFFLINE_NORTH_LATITUDE,
-                        OFFLINE_EAST_LONGITUDE
-                    )
+        val spbBounds = LatLngBounds.Builder()
+            .include(
+                LatLng(
+                    OFFLINE_NORTH_LATITUDE,
+                    OFFLINE_EAST_LONGITUDE
                 )
-                .include(
-                    LatLng(
-                        OFFLINE_SOUTH_LATITUDE,
-                        OFFLINE_WEST_LONGITUDE
-                    )
-                )
-                .build()
-
-            offlineMapManager.downloadRegion(
-                styleUrl = styleUrl,
-                regionName = "СПб и пригороды",
-                bounds = spbBounds,
-                minZoom = OFFLINE_MIN_ZOOM,
-                maxZoom = OFFLINE_MAX_ZOOM
             )
-        }
+            .include(
+                LatLng(
+                    OFFLINE_SOUTH_LATITUDE,
+                    OFFLINE_WEST_LONGITUDE
+                )
+            )
+            .build()
+
+        offlineMapManager.downloadRegion(
+            styleUrl = styleUrl,
+            regionName = "СПб и пригороды",
+            bounds = spbBounds,
+            minZoom = OFFLINE_MIN_ZOOM,
+            maxZoom = OFFLINE_MAX_ZOOM
+        )
     }
 }
 

@@ -73,6 +73,7 @@ class OfflineMapManager(private val context: Context) {
                         })
 
                         offlineRegion.setDownloadState(OfflineRegion.STATE_ACTIVE)
+                        Log.d("OFFLINE_MAP", "Загрузка региона «$regionName» активирована")
                     }
 
                     override fun onError(error: String) {
