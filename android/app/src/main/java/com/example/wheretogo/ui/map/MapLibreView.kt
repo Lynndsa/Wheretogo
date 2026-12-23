@@ -7,6 +7,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -92,6 +96,8 @@ private const val DUPLICATE_DISTANCE_METERS = 30.0
 // Настройки кластеризации.
 private const val CLUSTER_RADIUS = 60
 private const val CLUSTER_MAX_ZOOM = 14
+private const val ROUTE_CLUSTER_MAX_ZOOM = 21
+private const val ROUTE_SOURCE_MAX_ZOOM = 22
 private const val SMALL_CLUSTER_LIMIT = 10
 private const val LARGE_CLUSTER_LIMIT = 50
 
@@ -182,8 +188,15 @@ fun MapLibreView(
 
     RouteEffects(mapView, map, styleReady, RouteData(places, routeLine, routeMode))
 
+    var group by remember(places) { mutableStateOf(emptyList<Pair<Int, PlaceItem>>()) }
+    val showGroup by rememberUpdatedState<(List<Pair<Int, PlaceItem>>) -> Unit> { group = it }
+    if (group.isNotEmpty()) {
+        RouteGroupDialog(group, { group = emptyList() }, currentOnPlaceClick)
+    }
+
     MapListenerEffects(
         map, styleReady, { currentDisplayedPlaces },
+        if (routeMode) ({ stops -> showGroup(stops) }) else null,
         MapCallbacks(
             { currentOnPlaceClick(it) },
             { currentOnMapClick() },
@@ -195,6 +208,31 @@ fun MapLibreView(
     AndroidView(
         factory = { mapView },
         modifier = modifier.fillMaxSize()
+    )
+}
+
+@Composable
+private fun RouteGroupDialog(
+    group: List<Pair<Int, PlaceItem>>,
+    onDismiss: () -> Unit,
+    onPlaceClick: (PlaceItem) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Остановки маршрута") },
+        text = {
+            LazyColumn {
+                items(group) { (number, place) ->
+                    TextButton(onClick = {
+                        onDismiss()
+                        onPlaceClick(place)
+                    }) { Text("№ $number · ${place.name.orEmpty()}") }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Закрыть") }
+        }
     )
 }
 
@@ -296,12 +334,15 @@ private fun fitRouteCamera(mapView: MapView, map: MapLibreMap, route: RouteData)
 @Composable
 private fun MapListenerEffects(
     map: MapLibreMap?, styleReady: Boolean,
-    displayedPlaces: () -> List<PlaceItem>, callbacks: MapCallbacks
+    displayedPlaces: () -> List<PlaceItem>,
+    onRouteGroup: ((List<Pair<Int, PlaceItem>>) -> Unit)?, callbacks: MapCallbacks
 ) {
     LaunchedEffect(styleReady, map) {
         val currentMap = map ?: return@LaunchedEffect
         if (!styleReady) return@LaunchedEffect
-        registerMapClickListener(currentMap, displayedPlaces, callbacks.onPlaceClick, callbacks.onMapClick)
+        registerMapClickListener(
+            currentMap, displayedPlaces, onRouteGroup, callbacks.onPlaceClick, callbacks.onMapClick
+        )
     }
     LaunchedEffect(styleReady, map) {
         val currentMap = map ?: return@LaunchedEffect
@@ -371,14 +412,6 @@ private fun configureMapStyle(
         style.addLayer(LineLayer("walking-line", "walking-source").withProperties(
             lineColor("#315D46"), lineWidth(ROUTE_LINE_WIDTH),
             lineCap("round"), lineJoin("round")))
-        style.addSource(GeoJsonSource(PLACES_SOURCE))
-        style.addLayer(CircleLayer(PLACES_LAYER, PLACES_SOURCE).withProperties(
-            circleRadius(ROUTE_MARKER_RADIUS), circleColor("#315D46"),
-            circleStrokeColor("#FFFFFF"), circleStrokeWidth(PLACE_STROKE_WIDTH)))
-        style.addLayer(SymbolLayer(LABELS_LAYER, PLACES_SOURCE).withProperties(
-            textField(Expression.get("number")), textSize(ROUTE_LABEL_SIZE), textColor("#FFFFFF"),
-            textAllowOverlap(true), textIgnorePlacement(true)))
-        return
     }
     style.addSource(
         GeoJsonSource(
@@ -386,12 +419,23 @@ private fun configureMapStyle(
             GeoJsonOptions()
                 .withCluster(true)
                 .withClusterRadius(CLUSTER_RADIUS)
-                .withClusterMaxZoom(CLUSTER_MAX_ZOOM)
+                .withClusterMaxZoom(if (routeMode) ROUTE_CLUSTER_MAX_ZOOM else CLUSTER_MAX_ZOOM)
+                .apply { if (routeMode) withMaxZoom(ROUTE_SOURCE_MAX_ZOOM) }
         )
     )
 
     addClusterLayers(style)
-    addPlaceLayers(style)
+    if (routeMode) {
+        val singleStop = Expression.not(Expression.has("point_count"))
+        style.addLayer(CircleLayer(PLACES_LAYER, PLACES_SOURCE).withFilter(singleStop).withProperties(
+            circleRadius(ROUTE_MARKER_RADIUS), circleColor("#315D46"),
+            circleStrokeColor("#FFFFFF"), circleStrokeWidth(PLACE_STROKE_WIDTH)))
+        style.addLayer(SymbolLayer(LABELS_LAYER, PLACES_SOURCE).withFilter(singleStop).withProperties(
+            textField(Expression.get("number")), textSize(ROUTE_LABEL_SIZE), textColor("#FFFFFF"),
+            textAllowOverlap(true), textIgnorePlacement(true)))
+    } else {
+        addPlaceLayers(style)
+    }
 }
 
 private fun addClusterLayers(
@@ -590,6 +634,7 @@ private fun removeDuplicatePlaces(
 private fun registerMapClickListener(
     map: MapLibreMap,
     displayedPlaces: () -> List<PlaceItem>,
+    onRouteGroup: ((List<Pair<Int, PlaceItem>>) -> Unit)?,
     onPlaceClick: (PlaceItem) -> Unit,
     onMapClick: () -> Unit
 ) {
@@ -602,7 +647,24 @@ private fun registerMapClickListener(
         ).firstOrNull()
 
         if (cluster != null) {
-            zoomIntoCluster(map, latLng)
+            val center = cluster.geometry() as? Point
+            if (onRouteGroup != null) {
+                val source = map.style?.getSourceAs<GeoJsonSource>(PLACES_SOURCE)
+                val count = cluster.getNumberProperty("point_count").toLong()
+                val leaves = source?.getClusterLeaves(cluster, count, 0L)?.features().orEmpty()
+                if (leaves.isNotEmpty() && (leaves.map { it.geometry() }.distinct().size == 1 ||
+                        map.cameraPosition.zoom >= map.maxZoomLevel - 1)) {
+                    val stops = leaves.mapNotNull { leaf ->
+                        val index = leaf.getNumberProperty("index").toInt()
+                        displayedPlaces().getOrNull(index)?.let { leaf.getStringProperty("number").toInt() to it }
+                    }.sortedBy { it.first }
+                    if (stops.isNotEmpty()) {
+                        onRouteGroup(stops)
+                        return@addOnMapClickListener true
+                    }
+                }
+            }
+            zoomIntoCluster(map, center?.let { LatLng(it.latitude(), it.longitude()) } ?: latLng)
             return@addOnMapClickListener true
         }
 
