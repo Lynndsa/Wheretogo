@@ -96,6 +96,8 @@ private const val DUPLICATE_DISTANCE_METERS = 30.0
 // Настройки кластеризации.
 private const val CLUSTER_RADIUS = 60
 private const val CLUSTER_MAX_ZOOM = 14
+private const val ROUTE_CLUSTER_MAX_ZOOM = 21
+private const val ROUTE_SOURCE_MAX_ZOOM = 22
 private const val SMALL_CLUSTER_LIMIT = 10
 private const val LARGE_CLUSTER_LIMIT = 50
 
@@ -189,23 +191,7 @@ fun MapLibreView(
     var group by remember(places) { mutableStateOf(emptyList<Pair<Int, PlaceItem>>()) }
     val showGroup by rememberUpdatedState<(List<Pair<Int, PlaceItem>>) -> Unit> { group = it }
     if (group.isNotEmpty()) {
-        AlertDialog(
-            onDismissRequest = { group = emptyList() },
-            title = { Text("Остановки маршрута") },
-            text = {
-                LazyColumn {
-                    items(group) { (number, place) ->
-                        TextButton(onClick = {
-                            group = emptyList()
-                            currentOnPlaceClick(place)
-                        }) { Text("№ $number · ${place.name.orEmpty()}") }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { group = emptyList() }) { Text("Закрыть") }
-            }
-        )
+        RouteGroupDialog(group, { group = emptyList() }, currentOnPlaceClick)
     }
 
     MapListenerEffects(
@@ -222,6 +208,31 @@ fun MapLibreView(
     AndroidView(
         factory = { mapView },
         modifier = modifier.fillMaxSize()
+    )
+}
+
+@Composable
+private fun RouteGroupDialog(
+    group: List<Pair<Int, PlaceItem>>,
+    onDismiss: () -> Unit,
+    onPlaceClick: (PlaceItem) -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Остановки маршрута") },
+        text = {
+            LazyColumn {
+                items(group) { (number, place) ->
+                    TextButton(onClick = {
+                        onDismiss()
+                        onPlaceClick(place)
+                    }) { Text("№ $number · ${place.name.orEmpty()}") }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Закрыть") }
+        }
     )
 }
 
@@ -329,7 +340,9 @@ private fun MapListenerEffects(
     LaunchedEffect(styleReady, map) {
         val currentMap = map ?: return@LaunchedEffect
         if (!styleReady) return@LaunchedEffect
-        registerMapClickListener(currentMap, displayedPlaces, onRouteGroup, callbacks.onPlaceClick, callbacks.onMapClick)
+        registerMapClickListener(
+            currentMap, displayedPlaces, onRouteGroup, callbacks.onPlaceClick, callbacks.onMapClick
+        )
     }
     LaunchedEffect(styleReady, map) {
         val currentMap = map ?: return@LaunchedEffect
@@ -406,8 +419,8 @@ private fun configureMapStyle(
             GeoJsonOptions()
                 .withCluster(true)
                 .withClusterRadius(CLUSTER_RADIUS)
-                .withClusterMaxZoom(if (routeMode) 21 else CLUSTER_MAX_ZOOM)
-                .apply { if (routeMode) withMaxZoom(22) }
+                .withClusterMaxZoom(if (routeMode) ROUTE_CLUSTER_MAX_ZOOM else CLUSTER_MAX_ZOOM)
+                .apply { if (routeMode) withMaxZoom(ROUTE_SOURCE_MAX_ZOOM) }
         )
     )
 
