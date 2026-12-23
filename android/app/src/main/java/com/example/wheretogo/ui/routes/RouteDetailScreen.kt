@@ -226,6 +226,9 @@ fun RouteDetailScreen(
                     modifier = Modifier.fillMaxSize(),
                     styleUrl = mapStyleUrl,
                     places = mapPlaces,
+                    onPlaceClick = { place ->
+                        if (onPlaceClick != null) onPlaceClick(place.id) else selectedPlaceId = place.id
+                    },
                     routeMode = true,
                     routeLine = walkingRoute?.points.orEmpty()
                 )
