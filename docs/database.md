@@ -15,16 +15,30 @@ CREATE DATABASE wtg_demo CHARACTER SET utf8mb4;
 USE wtg_demo;
 SOURCE docs/sql/01-schema.sql
 SOURCE docs/sql/02-demo.sql
+SOURCE docs/sql/03-refresh-tokens.sql
 SELECT id_custom_place, name FROM custom_places ORDER BY id_custom_place;
 SELECT id_route, id_custom_place, position FROM route_places ORDER BY id_route, position;
 ```
 
 [Схему](sql/01-schema.sql) и [демонстрационные данные](sql/02-demo.sql) применяют по одному разу. Будут созданы «Учебная точка А» и «Учебная точка Б» с ID 1 и 2, а также публичная «Пробная прогулка». Войти как DemoCatalog нельзя. Зарегистрируйте отдельную учётную запись.
 
+## Серверные сессии
+
+После основной схемы выполните [03-refresh-tokens.sql](sql/03-refresh-tokens.sql). Без этих таблиц создание сессии при регистрации или входе завершится ошибкой. Для существующей базы согласуйте добавление таблиц с её владельцем; повторно применять базовую схему и демоданные не нужно.
+
+| Таблица | Поля и назначение |
+|---|---|
+| `refresh_sessions` | `session_id` — UUID, `id_user` — владелец, `expires_at` — Unix-время в секундах, `revoked` — признак отзыва |
+| `refresh_tokens` | `token_hash` — SHA-256 в hex (64 символа), `session_id` — ссылка на сессию, `used` — признак использования при ротации |
+
+Открытые refresh-токены и access-токены сервер в этих таблицах не хранит. Использованные хеши сохраняются для обработки повторного использования. Срок сессии фиксируется при входе или регистрации и не продлевается при обновлении.
+
 ## Связи
 
 ```mermaid
 erDiagram
+    users ||--o{ refresh_sessions : authenticates
+    refresh_sessions ||--o{ refresh_tokens : rotates
     users ||--o| user_information : profile
     users ||--o{ routes : creates
     users ||--o{ favorites : saves
