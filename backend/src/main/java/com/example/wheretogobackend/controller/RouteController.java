@@ -77,8 +77,9 @@ public class RouteController {
     }
 
     @PutMapping("/{idRoute}/places/order")
-    public RouteResponse reorder(@RequestParam Long userId, @PathVariable Integer idRoute,
+    public RouteResponse reorder(@AuthenticationPrincipal Jwt jwt, @PathVariable Integer idRoute,
                                  @RequestBody List<Long> orderedPlaceIds) {
+        Long userId = Long.valueOf(jwt.getSubject());
         routePlaceService.reorder(userId, idRoute, orderedPlaceIds);
         return routeService.getById(userId, idRoute);
     }
