@@ -272,8 +272,17 @@ fun RouteDetailScreen(
                 RouteCompletionButton(route.id, routesViewModel)
             }
             if (optimizing) Text("Оптимизация маршрута…", color = ButtonColor, style = RouteMetaStyle)
-            if (!readOnly) routesViewModel.optimizationMessage?.let {
-                Text(it, color = ButtonColor, style = RouteMetaStyle)
+            if (!readOnly) routesViewModel.optimizationFeedback?.takeIf { it.routeId == routeId }?.let { feedback ->
+                Text(feedback.message, color = ButtonColor, style = RouteMetaStyle)
+                if (feedback.canRetry) {
+                    TextButton(
+                        enabled = !optimizing && !editing && (feedback.orderToVerify != null ||
+                            (!routingLoading && complete && walkingRoute != null && coordinates.size in 3..50)),
+                        onClick = { routesViewModel.optimizeRoute(routeId) }
+                    ) {
+                        Text(if (feedback.orderToVerify != null) "Повторить проверку" else "Повторить")
+                    }
+                }
             }
             Spacer(Modifier.height(16.dp))
 
