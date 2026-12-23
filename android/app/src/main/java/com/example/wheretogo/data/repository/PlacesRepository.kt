@@ -22,13 +22,14 @@ object PlacesRepository {
     private val _error = MutableStateFlow<String?>(null)
     val error = _error.asStateFlow()
 
-    private var isLoaded = false
+    private val _isLoaded = MutableStateFlow(false)
+    val isLoaded = _isLoaded.asStateFlow()
 
     private val mutex = Mutex()
 
     suspend fun loadPlaces(): Boolean = mutex.withLock {
 
-        if (isLoaded) return@withLock true
+        if (_isLoaded.value) return@withLock true
 
         _isLoading.value = true
         _error.value = null
@@ -39,7 +40,7 @@ object PlacesRepository {
 
             if (response.isSuccessful && body != null) {
                 _places.value = body
-                isLoaded = true
+                _isLoaded.value = true
                 true
             } else {
                 _error.value = "Ошибка загрузки мест: ${response.code()}"

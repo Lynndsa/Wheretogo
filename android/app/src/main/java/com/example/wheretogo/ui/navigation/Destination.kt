@@ -9,10 +9,10 @@ sealed class Destination(val route: String) {
     data object Profile : Destination(PROFILE_ROUTE)
     data object Places : Destination(PLACES_ROUTE)
 
-    // Карточка достопримечательности: маршрут формируется из координат.
+    // Карточка достопримечательности: маршрут формируется по идентификатору места.
     data object AttractionDetails : Destination(ATTRACTION_DETAILS_ROUTE) {
-        fun createRoute(lat: Double, lon: Double) =
-            "route_attraction_details/$lat/$lon"
+        fun createRoute(placeId: Long) =
+            "route_attraction_details/$placeId"
     }
 
     data object Wishlist : Destination(WISHLIST_ROUTE)
@@ -35,7 +35,7 @@ sealed class Destination(val route: String) {
         private const val PROFILE_ROUTE = "route_profile"
         private const val PLACES_ROUTE = "route_places"
         private const val ATTRACTION_DETAILS_ROUTE =
-            "route_attraction_details/{lat}/{lon}"
+            "route_attraction_details/{placeId}"
         private const val WISHLIST_ROUTE = "route_wishlist"
         private const val MY_ROUTES_ROUTE = "route_my_routes"
         private const val READY_ROUTES_ROUTE = "route_ready_routes"

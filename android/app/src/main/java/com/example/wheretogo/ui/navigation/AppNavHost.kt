@@ -3,6 +3,7 @@ package com.example.wheretogo.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
 import com.example.wheretogo.Greeting
+import com.example.wheretogo.data.model.PlaceItem
 import com.example.wheretogo.data.local.SessionManager
 import com.example.wheretogo.ui.auth.LoginWindow
 import com.example.wheretogo.ui.auth.RegistrationWindow
@@ -289,16 +291,7 @@ fun AppNavHost(
                 composable(route = Destination.Map.route) {
                     MapWindow(
                         onPlaceClick = { place ->
-                            attractionsViewModel.selectAttraction(place)
-
-                            val lat = place.latitude
-                            val lon = place.longitude
-
-                            if (lat != null && lon != null) {
-                                navController.navigate(
-                                    Destination.AttractionDetails.createRoute(lat, lon)
-                                )
-                            }
+                            navController.navigate(Destination.AttractionDetails.createRoute(place.id))
                         }
                     )
                 }
@@ -308,63 +301,34 @@ fun AppNavHost(
                     AttractionsListScreen(
                         attractionsViewModel = attractionsViewModel,
                         onPlaceClick = { place ->
-                            attractionsViewModel.selectAttraction(place)
-
-                            val lat = place.latitude
-                            val lon = place.longitude
-
-                            if (lat != null && lon != null) {
-                                navController.navigate(
-                                    Destination.AttractionDetails.createRoute(lat, lon)
-                                )
-                            }
+                            navController.navigate(Destination.AttractionDetails.createRoute(place.id))
                         },
                         onlyFavorites = false
                     )
                 }
 
                 // Карточка выбранного места и добавление в маршрут.
-                composable(route = Destination.AttractionDetails.route) {
-                    val attraction = attractionsViewModel.selectedAttraction
-                    val isLoading by attractionsViewModel.isLoading.collectAsState()
-
-                    when {
-                        attraction != null -> {
-                            var showRouteSheet by remember(attraction.id) { mutableStateOf(false) }
-                            AttractionScreen(
-                                attraction = attraction,
-                                isFavorite = attractionsViewModel.isFavorite(attraction),
-                                onFavoriteClick = { attractionsViewModel.toggleFavorite(attraction) },
-                                onAddToRouteClick = {
-                                    routeViewModel.clearActionError()
-                                    showRouteSheet = true
-                                }
+                composable(
+                    route = Destination.AttractionDetails.route,
+                    arguments = listOf(navArgument("placeId") { type = NavType.LongType })
+                ) { entry ->
+                    CatalogPlace(entry.arguments!!.getLong("placeId"), attractionsViewModel) { attraction ->
+                        var showRouteSheet by remember(attraction.id) { mutableStateOf(false) }
+                        AttractionScreen(
+                            attraction = attraction,
+                            isFavorite = attractionsViewModel.isFavorite(attraction),
+                            onFavoriteClick = { attractionsViewModel.toggleFavorite(attraction) },
+                            onAddToRouteClick = {
+                                routeViewModel.clearActionError()
+                                showRouteSheet = true
+                            }
+                        )
+                        if (showRouteSheet) {
+                            AddToRouteBottomSheet(
+                                placeId = attraction.id,
+                                viewModel = routeViewModel,
+                                onDismiss = { showRouteSheet = false }
                             )
-                            if (showRouteSheet) {
-                                AddToRouteBottomSheet(
-                                    placeId = attraction.id,
-                                    viewModel = routeViewModel,
-                                    onDismiss = { showRouteSheet = false }
-                                )
-                            }
-                        }
-
-                        isLoading -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                CircularProgressIndicator()
-                            }
-                        }
-
-                        else -> {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("Достопримечательность не найдена")
-                            }
                         }
                     }
                 }
@@ -374,16 +338,7 @@ fun AppNavHost(
                     AttractionsListScreen(
                         attractionsViewModel = attractionsViewModel,
                         onPlaceClick = { place ->
-                            attractionsViewModel.selectAttraction(place)
-
-                            val lat = place.latitude
-                            val lon = place.longitude
-
-                            if (lat != null && lon != null) {
-                                navController.navigate(
-                                    Destination.AttractionDetails.createRoute(lat, lon)
-                                )
-                            }
+                            navController.navigate(Destination.AttractionDetails.createRoute(place.id))
                         },
                         onlyFavorites = true
                     )
@@ -441,23 +396,13 @@ fun AppNavHost(
                     route = ROUTE_ATTRACTION_DETAILS,
                     arguments = listOf(navArgument("placeId") { type = NavType.LongType })
                 ) { entry ->
-                    val placeId = entry.arguments?.getLong("placeId")
-                    val attraction = routeViewModel.allPlaces.find { it.id == placeId }
-
-                    if (attraction != null) {
+                    CatalogPlace(entry.arguments!!.getLong("placeId"), attractionsViewModel) { attraction ->
                         AttractionScreen(
                             attraction = attraction,
                             isFavorite = attractionsViewModel.isFavorite(attraction),
                             onFavoriteClick = { attractionsViewModel.toggleFavorite(attraction) },
                             fromRoute = true
                         )
-                    } else {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Достопримечательность не найдена")
-                        }
                     }
                 }
             }
@@ -492,5 +437,34 @@ private fun Placeholder(title: String) {
         contentAlignment = Alignment.Center
     ) {
         Text(title)
+    }
+}
+
+@Composable
+private fun CatalogPlace(
+    placeId: Long,
+    viewModel: AttractionsViewModel,
+    content: @Composable (PlaceItem) -> Unit
+) {
+    val loaded by PlacesRepository.isLoaded.collectAsState()
+    val error by viewModel.errorMessage.collectAsState()
+    val places by viewModel.attractions.collectAsState()
+    val place = places.find { it.id == placeId }
+
+    if (place != null) {
+        content(place)
+        return
+    }
+
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val message = error
+        when {
+            loaded -> Text("Достопримечательность не найдена")
+            message != null -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(message)
+                Button(onClick = viewModel::retryPlaces) { Text("Повторить") }
+            }
+            else -> CircularProgressIndicator()
+        }
     }
 }
