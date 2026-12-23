@@ -31,25 +31,11 @@ class AttractionsViewModel(application: Application) :
 
     var searchQuery by mutableStateOf("")
         private set
-    var selectedAttraction by mutableStateOf<PlaceItem?>(null)
-        private set
-    var isAttractionLoading by mutableStateOf(false)
-        private set
-    var attractionError by mutableStateOf<String?>(null)
-        private set
     val displayedPlaces: List<PlaceItem>
         get() = attractions.value
 
     fun updateSearchQuery(query: String) {
         searchQuery = query
-    }
-
-
-    // Выбор места из уже загруженного списка
-    fun selectAttraction(place: PlaceItem) {
-        selectedAttraction = place
-        attractionError = null
-        isAttractionLoading = false
     }
 
 
