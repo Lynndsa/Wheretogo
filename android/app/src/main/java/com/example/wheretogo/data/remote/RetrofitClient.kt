@@ -162,7 +162,6 @@ object RetrofitClient {
 
     private val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(authInterceptor)
-        .withFaults()
         .connectTimeout(200, TimeUnit.SECONDS)
         .readTimeout(200, TimeUnit.SECONDS)
         .writeTimeout(200, TimeUnit.SECONDS)
