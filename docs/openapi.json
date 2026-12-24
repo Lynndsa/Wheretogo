@@ -2,8 +2,8 @@
   "openapi": "3.0.1",
   "info": {
     "title": "WhereToGo API",
-    "version": "D02",
-    "description": "Контракт текущих контроллеров: JWT и refresh-сессии. Перестановка точек пока сохраняет обязательный userId."
+    "version": "a89d11c",
+    "description": "JWT и refresh-сессии. Пользователь во всех личных операциях определяется из sub JWT."
   },
   "servers": [
     {
@@ -134,15 +134,6 @@
         ],
         "operationId": "reorder",
         "parameters": [
-          {
-            "name": "userId",
-            "in": "query",
-            "required": true,
-            "schema": {
-              "type": "integer",
-              "format": "int64"
-            }
-          },
           {
             "name": "idRoute",
             "in": "path",
@@ -935,7 +926,9 @@
             "type": "string"
           },
           "phonenumber": {
-            "type": "string"
+            "type": "string",
+            "pattern": "^(?:\\+7|7|8)[0-9]{10}$",
+            "description": "Без разделителей; Android нормализует ввод перед отправкой. Серверная уникальность сравнивается по точному совпадению после удаления плюса."
           },
           "email": {
             "type": "string"
@@ -1007,8 +1000,9 @@
             "type": "string"
           },
           "phonenumber": {
-            "pattern": "\\d{11}",
-            "type": "string"
+            "pattern": "^(?:\\+7|7|8)[0-9]{10}$",
+            "type": "string",
+            "description": "Без разделителей; Android нормализует ввод перед отправкой. Серверная уникальность сравнивается по точному совпадению после удаления плюса."
           },
           "email": {
             "maxLength": 150,
