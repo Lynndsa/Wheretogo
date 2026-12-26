@@ -65,6 +65,27 @@ class RegisterServiceTransactionTest {
     }
 
     @Test
+    void sameNumberWithDifferentPrefixesMustBeRejected() {
+        RegisterRequest request = new RegisterRequest();
+        request.setName("Anna");
+        request.setPhonenumber("+79991234567");
+        request.setEmail("first@example.org");
+        request.setPassword("123456");
+        request.setConfirmPassword("123456");
+        registerService.register(request);
+
+        request.setName("Olga");
+        request.setEmail("second@example.org");
+        request.setPhonenumber("89991234567");
+        var error = assertThrows(
+                com.example.wheretogobackend.exception.RegistrationException.class,
+                () -> registerService.register(request)
+        );
+        org.junit.jupiter.api.Assertions.assertEquals("PHONE_ERROR", error.getCode());
+        assertFalse(userRepository.existsByLogin("Olga"));
+    }
+
+    @Test
     void registerShouldRollbackUserWhenSavingUserInfoFails() {
         RegisterRequest request = new RegisterRequest();
         request.setName("def001_test");

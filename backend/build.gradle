@@ -90,6 +90,14 @@ tasks.named('test') {
     systemProperty 'spring.datasource.mysql.password', ''
 }
 
-tasks.named('bootRun') {
-    jvmArgs = ['-Djava.net.preferIPv4Stack=true']
+def labRelease = providers.gradleProperty('labRelease').isPresent()
+
+tasks.named('compileJava') {
+    options.debug = !labRelease
+    options.compilerArgs.add(labRelease ? '-g:none' : '-g')
+}
+tasks.named('test') {
+    if (providers.gradleProperty('phoneJni').isPresent()) {
+        systemProperty 'phone.library', file('../lab05/phone/phone.dll').absolutePath
+    }
 }

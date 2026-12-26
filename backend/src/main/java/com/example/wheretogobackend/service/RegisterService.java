@@ -35,7 +35,7 @@ public class RegisterService {
         // Получение электронной почты и удаление лишних пробелов по краям
         String email = req.getEmail().trim();
 
-        String phone = req.getPhonenumber().replaceFirst("^\\+", "");
+        String phone = PhoneNormalizer.normalize(req.getPhonenumber());
 
         // Проверка совпадения введённого пароля и его подтверждения
         if (!req.getPassword().equals(req.getConfirmPassword())) {

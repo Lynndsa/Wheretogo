@@ -39,6 +39,9 @@ import com.example.wheretogo.R
 import com.example.wheretogo.data.remote.dto.ProfileUpdateRequest
 import com.example.wheretogo.ui.theme.*
 
+import android.util.Log
+import com.example.wheretogo.BuildConfig
+
 @Composable
 fun ProfileScreen(
     onLogout: () -> Unit = {},
@@ -73,6 +76,38 @@ fun ProfileScreen(
     val enabled = profile != null && !isLoading
     val name = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 
+    val headerLogin = profile?.login.orEmpty()
+    val hasFieldErrors = viewModel.fieldErrors.isNotEmpty()
+
+    LaunchedEffect(
+        login,
+        profile,
+        headerLogin,
+        isLoading,
+        hasFieldErrors,
+        error,
+        saveMessage
+    ) {
+        val savedProfile = profile
+
+        if (BuildConfig.DEBUG && savedProfile != null) {
+            val stage = when {
+                isLoading -> "busy"
+                hasFieldErrors || error != null -> "error"
+                saveMessage.isNotBlank() -> "saved"
+                login != savedProfile.login -> "editing"
+                else -> "ready"
+            }
+
+            Log.d(
+                "PROFILE_DIAG",
+                "stage=$stage " +
+                        "draftDiffersFromSaved=${login != savedProfile.login} " +
+                        "headerMatchesSaved=${headerLogin == savedProfile.login}"
+            )
+        }
+    }
+
     Column(
         modifier = Modifier.fillMaxSize().background(BackgroundColor)
             .verticalScroll(rememberScrollState()).padding(AppDimens.ProfilePadding),
@@ -93,8 +128,8 @@ fun ProfileScreen(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(name.ifBlank { "Личный кабинет" }, style = ProfileNameStyle)
-                    if (profile != null && profile.login.isNotBlank()) {
-                        Text("@${profile.login}", style = ProfileMutedStyle)
+                    if (headerLogin.isNotBlank()) {
+                        Text("@$headerLogin", style = ProfileMutedStyle)
                     }
                 }
             }
