@@ -16,6 +16,7 @@ import kotlinx.coroutines.CancellationException
 import org.json.JSONObject
 import java.io.IOException
 import retrofit2.Response
+import android.util.Log
 
 enum class ProfileInput(val hint: String) {
     LOGIN("От 3 до 20 русских или английских букв"),
@@ -89,6 +90,7 @@ class ProfileViewModel : ViewModel() {
         performRequest("Не удалось загрузить профиль. Попробуйте ещё раз.") {
 
             val response = RetrofitClient.apiService.getProfile()
+            Log.i("PROFILE_DIAG", "operation=load http=${response.code()}")
 
             if (response.isSuccessful) {
                 profile = response.body()
@@ -158,11 +160,17 @@ class ProfileViewModel : ViewModel() {
 
             try {
                 action()
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: IOException) {
+                Log.e(
+                    "PROFILE_DIAG",
+                    "event=io_failure type=${e.javaClass.simpleName}"
+                )
                 error = "Нет соединения с сервером. Проверьте интернет и попробуйте ещё раз."
             } catch (e: Exception) {
+                Log.e(
+                    "PROFILE_DIAG",
+                    "event=unexpected_failure type=${e.javaClass.simpleName}"
+                )
                 error = fallback
             } finally {
                 isLoading = false
