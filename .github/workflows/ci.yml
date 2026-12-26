@@ -70,6 +70,7 @@ jobs:
 
   build:
     name: Build debug APK
+    needs: auth-profile-checks
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -85,6 +86,7 @@ jobs:
 
   build-backend:
     name: Build Backend (Gradle)
+    needs: auth-profile-checks
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -137,3 +139,55 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: detekt-report, path: android/app/build/reports/detekt/ }
+
+
+  auth-profile-checks:
+    name: Auth and profile checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Android environment
+        uses: ./.github/actions/setup-android
+
+      - name: Test Android authentication validation
+        working-directory: ./android
+        run: |
+          ./gradlew :app:testDebugUnitTest \
+            --tests "com.example.wheretogo.validation.LoginValidatorTest" \
+            --tests "com.example.wheretogo.validation.RegistrationValidatorTest" \
+            --tests "com.example.wheretogo.validation.UserValidatorTest" \
+            --stacktrace
+
+      - name: Set up JDK 21 for backend
+        uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+
+      - name: Make backend Gradle Wrapper executable
+        working-directory: ./backend
+        run: chmod +x gradlew
+
+      - name: Test backend registration and profile
+        working-directory: ./backend
+        run: |
+          ./gradlew test \
+            --tests "com.example.wheretogobackend.ProfileSecurityTest" \
+            --tests "com.example.wheretogobackend.ProfileValidationTest" \
+            --tests "com.example.wheretogobackend.RegisterServiceTransactionTest" \
+            --stacktrace
+
+      - name: Upload authentication and profile test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: auth-profile-test-reports
+          if-no-files-found: warn
+          path: |
+            android/app/build/reports/tests/testDebugUnitTest/
+            android/app/build/test-results/testDebugUnitTest/
+            backend/build/reports/tests/test/
+            backend/build/test-results/test/

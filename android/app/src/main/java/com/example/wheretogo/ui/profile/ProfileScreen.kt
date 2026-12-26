@@ -1,5 +1,7 @@
 package com.example.wheretogo.ui.profile
 
+import android.content.Context
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +21,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,9 +38,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.wheretogo.BuildConfig
 import com.example.wheretogo.R
 import com.example.wheretogo.data.remote.dto.ProfileUpdateRequest
 import com.example.wheretogo.ui.theme.*
+
 
 @Composable
 fun ProfileScreen(
@@ -45,6 +50,22 @@ fun ProfileScreen(
     viewModel: ProfileViewModel = viewModel()
 ) {
     val context = LocalContext.current
+
+    val profileSettings = remember(context) {
+        context.getSharedPreferences("profile_settings", Context.MODE_PRIVATE)
+    }
+
+    var showContacts by remember {
+        mutableStateOf(profileSettings.getBoolean("show_contacts", true))
+    }
+
+    LaunchedEffect(showContacts) {
+        Log.i(
+            "PROFILE_CONFIG",
+            "version=${BuildConfig.VERSION_NAME} show_contacts=$showContacts"
+        )
+    }
+
     // Загружаем профиль при открытии экрана.
     LaunchedEffect(Unit) { viewModel.loadProfile() }
     val profile = viewModel.profile
@@ -104,6 +125,25 @@ fun ProfileScreen(
                 CircularProgressIndicator(color = ButtonColor)
             }
         }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Показывать контактные данные",
+                modifier = Modifier.weight(1f),
+                style = ProfileLabelStyle
+            )
+            Switch(
+                checked = showContacts,
+                onCheckedChange = { checked ->
+                    profileSettings.edit()
+                        .putBoolean("show_contacts", checked)
+                        .apply()
+                    showContacts = checked
+                }
+            )
+        }
         // Разделяем поля по назначению, не меняя формат запроса к серверу.
         ProfileSection("Личные данные") {
             ProfileField(
@@ -123,15 +163,17 @@ fun ProfileScreen(
                 ProfileInput.SURNAME, viewModel.fieldErrors, "Отчество", enabled
             )
         }
-        ProfileSection("Контактные данные") {
-            ProfileField(
-                phone, { phone = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.PHONE) },
-                ProfileInput.PHONE, viewModel.fieldErrors, "Номер телефона", enabled, KeyboardType.Phone
-            )
-            ProfileField(
-                email, { email = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.EMAIL) },
-                ProfileInput.EMAIL, viewModel.fieldErrors, "Почта", enabled, KeyboardType.Email
-            )
+        if (showContacts) {
+            ProfileSection("Контактные данные") {
+                ProfileField(
+                    phone, { phone = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.PHONE) },
+                    ProfileInput.PHONE, viewModel.fieldErrors, "Номер телефона", enabled, KeyboardType.Phone
+                )
+                ProfileField(
+                    email, { email = it; saveMessage = ""; viewModel.onFieldChanged(ProfileInput.EMAIL) },
+                    ProfileInput.EMAIL, viewModel.fieldErrors, "Почта", enabled, KeyboardType.Email
+                )
+            }
         }
         error?.let { Text(it, style = exceptionTypeErrorStyle) }
         if (saveMessage.isNotBlank()) Text(saveMessage, style = ProfileSectionStyle)
