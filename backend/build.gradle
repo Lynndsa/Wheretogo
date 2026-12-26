@@ -7,6 +7,9 @@ plugins {
     id 'jacoco'
     id 'pmd'
 }
+dependencyLocking {
+    lockAllConfigurations()
+}
 
 group = 'com.example'
 version = '0.0.1-SNAPSHOT'

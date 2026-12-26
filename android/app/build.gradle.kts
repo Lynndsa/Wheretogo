@@ -6,6 +6,9 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.detekt)
 }
+dependencyLocking {
+    lockAllConfigurations()
+}
 
 abstract class GuideAssets : DefaultTask() {
     @get:InputFiles
