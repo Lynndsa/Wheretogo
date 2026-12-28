@@ -21,7 +21,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -42,7 +46,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            WhereToGoTheme {
+            val darkTheme by produceState(false) {
+                if (BuildConfig.DEBUG) {
+                    value = withContext(Dispatchers.IO) { readDebugTheme() }
+                }
+            }
+            WhereToGoTheme(darkTheme = darkTheme, dynamicColor = darkTheme) {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Box(
                         modifier = Modifier.padding(innerPadding)
@@ -53,6 +62,27 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    // Local debug configuration. Only the effective theme and failure type are logged.
+    private fun readDebugTheme(): Boolean {
+        val file = filesDir.resolve("ui-theme.txt")
+        val mode = try {
+            if (file.exists()) file.readText().trim() else "light"
+        } catch (_: java.io.IOException) {
+            android.util.Log.w("WTG_CONFIG", "read_error file=ui-theme.txt theme=light")
+            return false
+        }
+        if (mode != "light" && mode != "dark") {
+            android.util.Log.w("WTG_CONFIG", "invalid_value file=ui-theme.txt theme=light")
+            return false
+        }
+        if (mode == "dark" && android.os.Build.VERSION.SDK_INT < 31) {
+            android.util.Log.w("WTG_CONFIG", "dynamic_color_unavailable theme=light")
+            return false
+        }
+        android.util.Log.i("WTG_CONFIG", "theme=$mode")
+        return mode == "dark"
     }
 }
 

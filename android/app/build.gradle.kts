@@ -28,6 +28,12 @@ abstract class GuideAssets : DefaultTask() {
 }
 
 androidComponents.onVariants { variant ->
+    if (variant.buildType == "debug" && providers.gradleProperty("maintenanceUpdate").orNull == "true") {
+        variant.outputs.forEach { output ->
+            output.versionCode.set(2)
+            output.versionName.set("1.1")
+        }
+    }
     val audio = tasks.register<GuideAssets>("generate${variant.name.replaceFirstChar { it.uppercase() }}GuideAssets") {
         recordings.from(rootProject.fileTree("../backend/audio") { include("id_custom_place=*.mp3") })
     }

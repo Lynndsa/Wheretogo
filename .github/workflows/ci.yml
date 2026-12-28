@@ -77,11 +77,22 @@ jobs:
       - name: Build Android project
         run: ./gradlew assembleDebug --stacktrace
         working-directory: ./android
+      - name: Verify map classes and generate APK checksum
+        working-directory: android/app/build/outputs/apk/debug
+        run: |
+          set -euo pipefail
+          test -s app-debug.apk
+          unzip -tq app-debug.apk
+          unzip -p app-debug.apk 'classes*.dex' | grep -aF 'Lcom/example/wheretogo/ui/map/MapLibreViewKt;' > /dev/null
+          sha256sum app-debug.apk > app-debug.apk.sha256
+          sha256sum -c app-debug.apk.sha256
       - name: Upload APK
         uses: actions/upload-artifact@v7
         with:
           name: app-debug-apk
-          path: android/app/build/outputs/apk/debug/*.apk
+          path: |
+            android/app/build/outputs/apk/debug/*.apk
+            android/app/build/outputs/apk/debug/*.apk.sha256
 
   build-backend:
     name: Build Backend (Gradle)
